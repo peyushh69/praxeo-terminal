@@ -2,118 +2,116 @@
 
 @layer base {
   body {
-    font-family: 'Space Mono', 'JetBrains Mono', monospace;
+    font-family: 'JetBrains Mono', monospace;
     background-color: #000000;
-    color: #f1f5f9;
+    color: #e3e2e2;
     letter-spacing: -0.01em;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
   }
 }
 
-.font-pixel {
-  font-family: 'Press Start 2P', monospace;
-}
-
-.font-silk {
-  font-family: 'Silkscreen', monospace;
-}
-
-.font-pixelify {
-  font-family: 'Pixelify Sans', sans-serif;
-}
-
-.font-vt323 {
-  font-family: 'VT323', monospace;
-}
-
-.font-tech-mono {
-  font-family: 'Space Mono', 'JetBrains Mono', monospace;
-}
-
-/* Deep Pure Black Terminal Praxis Cards */
-.praxis-card {
-  position: relative;
-  background-color: #050507;
-  border: 1px solid #18181f;
-  border-radius: 0.875rem;
-}
-
-.praxis-card-orange {
-  background-color: #ff3b00;
-  color: #000000;
-  border-radius: 0.75rem;
-}
-
-/* Retro Pixel Glows */
-.shadow-pixel-orange {
-  box-shadow: 0 0 20px rgba(255, 59, 0, 0.35);
-}
-
-.shadow-pixel-green {
-  box-shadow: 0 0 16px rgba(190, 242, 100, 0.4);
-}
-
-.shadow-terminal-amber {
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.25);
-}
-
-.text-pixel-glow {
-  text-shadow: 0 0 8px rgba(255, 59, 0, 0.6);
-}
-
-/* Pixel Dot Beads */
-.dot-bead {
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
-  transition: all 0.2s ease;
-}
-
-/* Deep Black Terminal Grid */
-.bg-praxis-grid, .bg-grid-praxis {
-  background-color: #000000;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-/* Running ticker tape marquee */
-@keyframes tickerMarquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-ticker {
-  display: flex;
-  width: max-content;
-  animation: tickerMarquee 32s linear infinite;
-}
-
-.animate-ticker:hover {
-  animation-play-state: paused;
-}
-
-/* Custom terminal scrollbars */
+/* Brutalist Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
+  background: #000000;
 }
-
-::-webkit-scrollbar-track {
+::-webkit-scrollbar-thumb {
+  background: #262626;
+  border: 1px solid #000000;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ffb800;
+}
+::-webkit-scrollbar-corner {
   background: #000000;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #1e1e24;
-  border-radius: 3px;
+/* Terminal Ticker Animation */
+@keyframes ticker {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #ff3b00;
+.animate-ticker-marquee {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: ticker 28s linear infinite;
 }
+
+.animate-ticker-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Sparklines */
+.sparkline-up {
+  border-bottom: 1.5px solid #00ff00;
+  height: 10px;
+  width: 44px;
+  display: inline-block;
+  position: relative;
+}
+.sparkline-up::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -5px;
+  width: 2px;
+  height: 7px;
+  background: #00ff00;
+}
+
+.sparkline-down {
+  border-top: 1.5px solid #ff0000;
+  height: 10px;
+  width: 44px;
+  display: inline-block;
+  position: relative;
+  top: 6px;
+}
+.sparkline-down::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -5px;
+  width: 2px;
+  height: 7px;
+  background: #ff0000;
+}
+
+/* Donut Chart with Conic Gradient */
+.pie-container {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: conic-gradient(
+    #ffb800 0% 45%,
+    #1a1a1a 45% 46%,
+    #00ffff 46% 75%,
+    #1a1a1a 75% 76%,
+    #00ff00 76% 90%,
+    #1a1a1a 90% 91%,
+    #ff0000 91% 100%
+  );
+  border: 1px solid #333333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pie-inner {
+  width: 96px;
+  height: 96px;
+  background-color: #000000;
+  border-radius: 50%;
+  border: 1px solid #333333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+
 
 

@@ -1,11 +1,89 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      (function() {
+        // Intercept Vite HMR WebSocket so it doesn't fail on sandboxed ports (e.g. 24678)
+        try {
+          if (typeof window !== 'undefined' && window.WebSocket) {
+            var RealWebSocket = window.WebSocket;
+            function MockHmrSocket(url, protocols) {
+              var isVite = (protocols === 'vite-hmr' || protocols === 'vite-ping' || (typeof url === 'string' && (url.indexOf(':24678') !== -1 || url.indexOf('token=') !== -1)));
+              if (!isVite) {
+                return new RealWebSocket(url, protocols);
+              }
+              var emitter = new EventTarget();
+              emitter.binaryType = 'blob';
+              emitter.readyState = 1; // WebSocket.OPEN
+              emitter.url = url;
+              emitter.protocol = protocols || '';
+              emitter.extensions = '';
+              emitter.bufferedAmount = 0;
+              emitter.send = function() {};
+              emitter.close = function() { emitter.readyState = 3; };
+              setTimeout(function() {
+                try { emitter.dispatchEvent(new Event('open')); } catch(e) {}
+              }, 10);
+              return emitter;
+            }
+            MockHmrSocket.prototype = RealWebSocket.prototype;
+            MockHmrSocket.CONNECTING = 0;
+            MockHmrSocket.OPEN = 1;
+            MockHmrSocket.CLOSING = 2;
+            MockHmrSocket.CLOSED = 3;
+            window.WebSocket = MockHmrSocket;
+          }
+        } catch(e) {}
+
+        // Filter benign [vite] console error and rejection events
+        var isViteError = function(val) {
+          if (!val) return false;
+          var str = '';
+          if (typeof val === 'string') {
+            str = val;
+          } else if (val instanceof Error) {
+            str = (val.message || '') + ' ' + (val.stack || '');
+          } else if (typeof val === 'object') {
+            try { str = JSON.stringify(val); } catch(e) { str = String(val); }
+          }
+          return str.indexOf('[vite]') !== -1 ||
+                 str.indexOf('websocket') !== -1 ||
+                 str.indexOf('WebSocket') !== -1 ||
+                 str.indexOf('@vite/client') !== -1;
+        };
+
+        var origConsoleError = console.error;
+        console.error = function() {
+          for (var i = 0; i < arguments.length; i++) {
+            if (isViteError(arguments[i])) {
+              return;
+            }
+          }
+          origConsoleError.apply(console, arguments);
+        };
+
+        window.addEventListener('error', function(event) {
+          if (isViteError(event.message) || isViteError(event.error) || isViteError(event.filename)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+
+        window.addEventListener('unhandledrejection', function(event) {
+          if (isViteError(event.reason)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+      })();
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Praxeo</title>
-    <meta name="description" content="Praxeo - Institutional Market Breadth, Sector Rotation Matrix &amp; Multi-Index Cross-Sectional Return Scatter Terminal (Nifty 50, 500, Next 50, Midcap, Smallcap)." />
-    <meta name="theme-color" content="#05050a" />
+    <meta name="description" content="Institutional Brutalist Financial Terminal v4.0 - Indian Market Breadth Analytics, Sector Rotation Matrix (RRG), Cross-Sectional Return Scatter &amp; Live Intelligence Wire." />
+    <meta name="theme-color" content="#000000" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,7 +94,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <meta property="og:title" content="Praxeo" />
-    <meta property="og:description" content="Praxeo - Institutional Market Breadth, Sector Rotation Matrix &amp; Multi-Index Cross-Sectional Return Scatter Terminal (Nifty 50, 500, Next 50, Midcap, Smallcap)." />
+    <meta property="og:description" content="Institutional Brutalist Financial Terminal v4.0 - Indian Market Breadth Analytics, Sector Rotation Matrix (RRG), Cross-Sectional Return Scatter &amp; Live Intelligence Wire." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>

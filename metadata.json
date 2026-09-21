@@ -1,6 +1,6 @@
 {
   "name": "Praxeo",
-  "description": "Praxeo - Institutional Market Breadth, Sector Rotation Matrix & Multi-Index Cross-Sectional Return Scatter Terminal (Nifty 50, 500, Next 50, Midcap, Smallcap).",
+  "description": "Institutional Brutalist Financial Terminal v4.0 - Indian Market Breadth Analytics, Sector Rotation Matrix (RRG), Cross-Sectional Return Scatter & Live Intelligence Wire.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

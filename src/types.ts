@@ -1,38 +1,96 @@
-export interface EmaStatus {
-  ema9: number;
-  ema20: number;
-  ema50: number;
-  ema100: number;
-  ema200: number;
-  isAboveEma9: boolean;
-  isAboveEma20: boolean;
-  isAboveEma50: boolean;
-  isAboveEma100: boolean;
-  isAboveEma200: boolean;
-  diffEma9Percent: number;
-  diffEma20Percent: number;
-  diffEma50Percent: number;
-  diffEma100Percent: number;
-  diffEma200Percent: number;
+export type TopTab = 'HUB' | 'BREADTH' | 'ROTATION' | 'SCATTER' | 'NEWS';
+
+export type SidebarTab = 'WATCHLIST' | 'SCANNERS' | 'CHAT' | 'ANALYTICS' | 'MACRO' | 'ALERTS';
+
+export interface Holding {
+  symbol: string;
+  name: string;
+  shares: number;
+  price: number;
+  chgPct: number;
+  mktVal: number;
+  pnl: number;
+  sparkline: 'up' | 'down';
+  history?: number[];
 }
 
-export interface RsiStatus {
-  rsi14: number;
-  isAbove50: boolean;
-  isOverbought: boolean; // RSI > 70
-  isOversold: boolean;   // RSI < 30
+export interface WorldIndex {
+  name: string;
+  last: string;
+  chg: string;
+  chgPct: string;
+  isUp: boolean;
+  vol: string;
+  trend: number[];
 }
 
-export interface MacdStatus {
-  macdLine: number;
-  signalLine: number;
-  histogram: number;
-  isBullish: boolean; // MACD > Signal Line
+export interface Commodity {
+  name: string;
+  price: string;
+  chgPct: string;
+  isUp: boolean;
 }
+
+export interface NewsStory {
+  id: string;
+  time: string;
+  source: string;
+  headline: string;
+  urgency: 'flash' | 'high' | 'normal';
+  ticker?: string;
+  category: 'ALL' | 'MACRO' | 'TECH';
+  tags?: string[];
+  lastPrice?: string;
+  priceChg?: string;
+  volume?: string;
+  avgVolume?: string;
+  bodyParagraphs?: string[];
+  analystNote?: string;
+  quote?: string;
+  intradayBars?: { height: number; isUp: boolean }[];
+}
+
+export interface StockDetails {
+  symbol: string;
+  fullName: string;
+  price: number;
+  change: number;
+  changePercent: number;
+  volume: string;
+  vwap: number;
+  dayHigh: number;
+  dayLow: number;
+  fiftyTwoWeekHigh: number;
+  fiftyTwoWeekLow: number;
+  earningsDays: number;
+  fundamentals: {
+    mktCap: string;
+    peTtm: string;
+    epsTtm: string;
+    divYield: string;
+    beta5y: string;
+    nextEr: string;
+    shortInt: string;
+    instOwn: string;
+  };
+  rsi: number;
+  headlines: {
+    title: string;
+    source: string;
+    time: string;
+    mvs: string;
+    isPositive?: boolean;
+    isNeutral?: boolean;
+  }[];
+}
+
+// -------------------------------------------------------------
+// Legacy Breadth, RRG & Scatter Types for full compatibility
+// -------------------------------------------------------------
 
 export interface StockBreadthItem {
   symbol: string;
-  ticker: string; // e.g. RELIANCE.NS
+  ticker: string;
   name: string;
   sector: string;
   currentPrice: number;
@@ -45,19 +103,43 @@ export interface StockBreadthItem {
   week52High: number;
   week52Low: number;
   distFrom52WHighPercent: number;
-  emas: EmaStatus;
-  rsi: RsiStatus;
-  macd: MacdStatus;
-  bullishScore: number; // 0 to 5 (how many EMAs 9,20,50,100,200 it is above)
-  isGoldenStack: boolean; // Price > 9 > 20 > 50 > 100 > 200
-  isDeathStack: boolean;  // Price < 9 < 20 < 50 < 100 < 200
-  isGoldenCross: boolean; // 50 EMA > 200 EMA
+  emas: {
+    ema9: number;
+    ema20: number;
+    ema50: number;
+    ema100: number;
+    ema200: number;
+    isAboveEma9: boolean;
+    isAboveEma20: boolean;
+    isAboveEma50: boolean;
+    isAboveEma100: boolean;
+    isAboveEma200: boolean;
+    diffEma9Percent: number;
+    diffEma20Percent: number;
+    diffEma50Percent: number;
+    diffEma100Percent: number;
+    diffEma200Percent: number;
+  };
+  rsi: {
+    rsi14: number;
+    isAbove50: boolean;
+    isOverbought: boolean;
+    isOversold: boolean;
+  };
+  macd: {
+    macdLine: number;
+    signalLine: number;
+    histogram: number;
+    isBullish: boolean;
+  };
+  bullishScore: number;
+  isGoldenStack: boolean;
+  isDeathStack: boolean;
+  isGoldenCross: boolean;
   isNear20DHigh: boolean;
   history?: {
     date: string;
     close: number;
-    high?: number;
-    low?: number;
     ema9?: number;
     ema20?: number;
     ema50?: number;
@@ -81,13 +163,6 @@ export interface BreadthMetric {
 export interface SectorBreadth {
   sector: string;
   totalStocks: number;
-  aboveEma9: number;
-  aboveEma20: number;
-  aboveEma50: number;
-  aboveEma100: number;
-  aboveEma200: number;
-  rsiAbove50Count: number;
-  macdBullishCount: number;
   aboveEma9Percent: number;
   aboveEma20Percent: number;
   aboveEma50Percent: number;
@@ -106,41 +181,43 @@ export interface TimeSeriesBreadthPoint {
   aboveEma100Percent: number;
   aboveEma200Percent: number;
   rsiAbove50Percent: number;
+  indexPrice: number;
   niftyPrice?: number;
-  indexPrice?: number;
-}
-
-export interface AdvanceDeclineStatus {
-  advances: number;
-  declines: number;
-  unchanged: number;
-  ratio: number; // e.g. 1.85
-  ratioFormatted: string; // e.g. "1.85:1"
-  sentiment: 'Strong Advances' | 'Mild Advances' | 'Neutral' | 'Mild Declines' | 'Strong Declines';
-}
-
-export interface RelativeStrengthStatus {
-  score: number; // 0 - 100
-  benchmarkDiffPercent: number; // vs Nifty 50 over 1M/3M
-  status: 'Strong Outperformer' | 'Moderate Outperformer' | 'In-Line' | 'Underperformer' | 'Severe Laggard';
-  outperforming: boolean;
-  benchmarkName: string;
 }
 
 export interface MarketBreadthResponse {
-  indexId?: string;
-  indexName?: string;
-  indexCategory?: string;
+  indexId: string;
+  indexName: string;
+  indexCategory: string;
   indexInfo: {
-    symbol: string;
-    name: string;
+    symbol?: string;
+    name?: string;
     price: number;
     change: number;
     changePercent: number;
-    timestamp: string;
+    dayHigh?: number;
+    dayLow?: number;
+    week52High?: number;
+    week52Low?: number;
+    previousClose?: number;
+    volume?: number;
+    timestamp?: string;
   };
-  advanceDecline: AdvanceDeclineStatus;
-  relativeStrength: RelativeStrengthStatus;
+  advanceDecline: {
+    advances: number;
+    declines: number;
+    unchanged: number;
+    ratio: number;
+    ratioFormatted: string;
+    sentiment: 'Strong Advances' | 'Mild Advances' | 'Neutral' | 'Mild Declines' | 'Strong Declines';
+  };
+  relativeStrength: {
+    score: number;
+    benchmarkDiffPercent: number;
+    status: 'Strong Outperformer' | 'Moderate Outperformer' | 'In-Line' | 'Underperformer' | 'Severe Laggard';
+    outperforming: boolean;
+    benchmarkName: string;
+  };
   summary: {
     totalStocks: number;
     aboveEma9: BreadthMetric;
@@ -151,10 +228,10 @@ export interface MarketBreadthResponse {
     rsiAbove50: BreadthMetric;
     macdBullish: BreadthMetric;
     goldenCrossCount: number;
-    aboveAllEmasCount: number; // 5/5
-    belowAllEmasCount: number; // 0/5
+    aboveAllEmasCount: number;
+    belowAllEmasCount: number;
     goldenStackCount: number;
-    marketStance: 'Strong Bullish' | 'Mild Bullish' | 'Neutral' | 'Mild Bearish' | 'Strong Bearish';
+    marketStance: string;
     marketStanceReason: string;
   };
   sectorBreadth: SectorBreadth[];
@@ -164,41 +241,16 @@ export interface MarketBreadthResponse {
   cached: boolean;
 }
 
-export interface IndexTickerItem {
-  symbol: string;
-  name: string;
-  price: number;
-  change: number;
-  changePercent: number;
-  dayHigh?: number;
-  dayLow?: number;
-}
-
-export interface MarketTickerResponse {
-  nifty: IndexTickerItem;
-  sensex: IndexTickerItem;
-  bankNifty: IndexTickerItem;
-  indiaVix: IndexTickerItem;
-  nifty500?: IndexTickerItem;
-  niftyNext50?: IndexTickerItem;
-  niftyMidcap?: IndexTickerItem;
-  niftySmallcap?: IndexTickerItem;
-  tickersList?: IndexTickerItem[];
-  isMarketOpen: boolean;
-  marketStatusText: string;
-  timestamp: string;
-}
-
 export type RRGQuadrant = 'Leading' | 'Weakening' | 'Lagging' | 'Improving';
 
 export interface RRGDataPoint {
   date: string;
-  rsRatio: number; // Centered at 100
-  rsMomentum: number; // Centered at 100
-  rawRelativeStrength?: number;
+  rsRatio: number;
+  rsMomentum: number;
+  rawRelativeStrength: number;
   quadrant: RRGQuadrant;
   distanceFromBenchmark: number;
-  headingAngle: number; // Degrees 0 - 360
+  headingAngle: number;
 }
 
 export interface RRGSectorItem {
@@ -225,14 +277,18 @@ export interface RRGSectorItem {
 }
 
 export interface RRGResponse {
-  benchmark: {
+  benchmark?: {
     id: string;
     name: string;
     ticker: string;
     currentPrice: number;
     changePercent: number;
   };
-  timeframe: 'daily' | 'weekly' | '1d' | '1w' | '1m' | '3m' | '6m' | '1y' | string;
+  benchmarkId?: string;
+  benchmarkName?: string;
+  benchmarkTicker?: string;
+  benchmarkClose?: number;
+  timeframe: string;
   trailLength: number;
   sectors: RRGSectorItem[];
   quadrantCounts: {
@@ -242,6 +298,101 @@ export interface RRGResponse {
     improving: number;
   };
   lastUpdated: string;
+  cached?: boolean;
+}
+
+export type ScatterTimeframe = '1D' | '1W' | '1M' | '3M' | '6M' | '1Y';
+export type ScatterQuadrant = 'leaders' | 'reversals' | 'pullbacks' | 'laggards';
+
+export interface ScatterDataPoint {
+  symbol: string;
+  ticker: string;
+  name: string;
+  sector: string;
+  weight: number;
+  currentPrice: number;
+  xReturn: number;
+  yReturn: number;
+  quadrant: ScatterQuadrant;
+  relativeAlpha: number;
+  distanceFromCenter: number;
+  weightedContribY?: number;
+}
+
+export interface ScatterRegressionMetrics {
+  slope: number;
+  intercept: number;
+  correlation: number;
+  rSquared: number;
+  formula?: string;
+  equation?: string;
+  trend?: 'positive' | 'negative' | 'flat';
+}
+
+export interface NiftyScatterConstituentItem {
+  symbol: string;
+  ticker: string;
+  name: string;
+  sector: string;
+  weight: number;
+  currentPrice: number;
+  returns: Record<ScatterTimeframe, number>;
+}
+
+export interface ScatterMatrixResponse {
+  indexId: string;
+  indexName: string;
+  benchmark?: {
+    symbol: string;
+    name: string;
+    ticker: string;
+    currentPrice: number;
+    returns: Record<string, number>;
+  };
+  constituents?: NiftyScatterConstituentItem[];
+  indexTicker?: string;
+  benchmarkPrice?: number;
+  timeframeX?: ScatterTimeframe;
+  timeframeY?: ScatterTimeframe;
+  benchmarkReturnX?: number;
+  benchmarkReturnY?: number;
+  dataPoints?: ScatterDataPoint[];
+  regression?: ScatterRegressionMetrics;
+  quadrantCounts?: {
+    leading?: number;
+    weakening?: number;
+    lagging?: number;
+    improving?: number;
+    leaders?: number;
+    reversals?: number;
+    pullbacks?: number;
+    laggards?: number;
+  };
+  leaders?: ScatterDataPoint[];
+  laggards?: ScatterDataPoint[];
+  highWeightMovers?: ScatterDataPoint[];
+  lastUpdated: string;
+  cached?: boolean;
+}
+
+export interface IndexTickerItem {
+  symbol: string;
+  name: string;
+  price: number;
+  change: number;
+  changePercent: number;
+  isUp: boolean;
+}
+
+export interface MarketTickerResponse {
+  success: boolean;
+  data: {
+    nifty: IndexTickerItem;
+    bankNifty: IndexTickerItem;
+    sensex: IndexTickerItem;
+    vix: IndexTickerItem;
+  };
+  timestamp: string;
 }
 
 export interface MarketNewsItem {
@@ -252,63 +403,26 @@ export interface MarketNewsItem {
   sourceCode: string;
   pubDate: string;
   timeAgo: string;
-  relatedStock?: {
-    name: string;
-    ticker: string;
+  relatedStock?: { name: string; ticker: string };
+  sentiment: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+  category: 'CORPORATE' | 'ECONOMY' | 'POLICY' | 'GLOBAL' | 'MARKET' | 'COMMODITY';
+  // Terminal Reader detailed attributes (Bloomberg / Institutional style)
+  articleId?: string;
+  isFlash?: boolean;
+  timeFormatted?: string;
+  timeColor?: 'red' | 'amber' | 'gray';
+  tags?: string[];
+  metrics?: {
+    symbol: string;
+    price: string;
+    change: string;
+    isUp: boolean;
+    volume: string;
+    avgVolume: string;
+    intradayBars?: { height: number; isUp: boolean }[];
   };
-  sentiment?: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
-  category: 'MARKET' | 'ECONOMY' | 'CORPORATE' | 'COMMODITY' | 'GLOBAL';
+  leadDispatch?: string;
+  bodyParagraphs?: string[];
+  quote?: string;
 }
 
-export type ScatterTimeframe = '1D' | '1W' | '1M' | '3M' | '6M' | '1Y';
-
-export type ScatterQuadrant = 'leaders' | 'reversals' | 'pullbacks' | 'laggards';
-
-export interface NiftyScatterConstituentItem {
-  symbol: string;
-  ticker: string;
-  name: string;
-  sector: string;
-  weight: number; // e.g. 11.58%
-  currentPrice: number;
-  returns: Record<ScatterTimeframe, number>;
-}
-
-export interface ScatterMatrixBenchmark {
-  symbol: string;
-  name: string;
-  ticker: string;
-  currentPrice: number;
-  returns: Record<ScatterTimeframe, number>;
-}
-
-export interface ScatterMatrixResponse {
-  indexId?: string;
-  indexName?: string;
-  benchmark: ScatterMatrixBenchmark;
-  constituents: NiftyScatterConstituentItem[];
-  lastUpdated: string;
-}
-
-export interface ScatterRegressionMetrics {
-  slope: number;
-  intercept: number;
-  rSquared: number;
-  correlation: number;
-  equation: string;
-}
-
-export interface ScatterDataPoint {
-  symbol: string;
-  name: string;
-  sector: string;
-  weight: number;
-  currentPrice: number;
-  xReturn: number;
-  yReturn: number;
-  xAlpha: number; // vs benchmark
-  yAlpha: number; // vs benchmark
-  weightedContribY: number; // Point_Contribution = (weight / 100) * (yReturn / 100) * Nifty_Start_Price
-  weightedContribX: number; // Point_Contribution = (weight / 100) * (xReturn / 100) * Nifty_Start_Price
-  quadrant: ScatterQuadrant;
-}

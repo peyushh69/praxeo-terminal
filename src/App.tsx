@@ -1,279 +1,215 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
-import { MinimalHeader } from './components/MinimalHeader';
+import { TopTab, MarketBreadthResponse } from './types';
+import { SECTORAL_INDICES } from './data/sectoralIndices';
+import { TerminalHeader } from './components/TerminalHeader';
+import { TerminalSidebar } from './components/TerminalSidebar';
+import { TerminalTickerBar } from './components/TerminalTickerBar';
+import { TerminalFooter } from './components/TerminalFooter';
 import { Level1Homepage } from './components/Level1Homepage';
 import { Level3IndexDetail } from './components/Level3IndexDetail';
 import { RRGView } from './components/RRGView';
 import { NiftyReturnScatterView } from './components/NiftyReturnScatterView';
-import { SECTORAL_INDICES } from './data/sectoralIndices';
-import type { MarketBreadthResponse } from './types';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { TerminalNewsReaderView } from './components/TerminalNewsReaderView';
+import { TerminalSettingsModal } from './components/TerminalSettingsModal';
+import { Loader2, AlertCircle } from 'lucide-react';
 
 export default function App() {
-  // Navigation view: 'home' | 'breadth' | 'rotation' | 'scatter'
-  const [view, setView] = useState<'home' | 'breadth' | 'rotation' | 'scatter'>('home');
-  const [currentIndexId, setCurrentIndexId] = useState<string>('NIFTY_50');
+  const [topTab, setTopTab] = useState<TopTab>('HUB');
+  const [selectedIndexId, setSelectedIndexId] = useState<string>('NIFTY_50');
+  const [breadthData, setBreadthData] = useState<MarketBreadthResponse | null>(null);
+  const [loadingBreadth, setLoadingBreadth] = useState<boolean>(false);
+  const [breadthError, setBreadthError] = useState<string | null>(null);
+  const [commandValue, setCommandValue] = useState<string>('');
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
+  const [refreshRate, setRefreshRate] = useState<number>(5);
 
-  // Breadth Data State
-  const [data, setData] = useState<MarketBreadthResponse | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Fetch breadth data from backend for given index with automatic retry & client cache
-  const fetchData = useCallback(async (indexId: string, force = false, retryCount = 2) => {
+  // Fetch breadth data for the selected index
+  const fetchBreadth = useCallback(async (indexId: string, forceRefresh = false) => {
+    setLoadingBreadth(true);
+    setBreadthError(null);
     try {
-      setLoading(true);
-      setError(null);
-
-      // Check client-side storage cache for instantaneous transition
-      if (!force) {
-        try {
-          const cachedStr = sessionStorage.getItem(`praxeo_breadth_${indexId}`);
-          if (cachedStr) {
-            const cachedObj = JSON.parse(cachedStr);
-            if (cachedObj && cachedObj.stocks?.length > 0) {
-              setData(cachedObj);
-            }
-          }
-        } catch {
-          // ignore session storage error
-        }
-      }
-
-      const url = force
-        ? `/api/breadth?index=${encodeURIComponent(indexId)}&refresh=true`
-        : `/api/breadth?index=${encodeURIComponent(indexId)}`;
-      
-      let lastErr: any = null;
-      for (let attempt = 0; attempt <= retryCount; attempt++) {
-        try {
-          const response = await axios.get(url, { timeout: 20000 });
-          if (response.data?.success && response.data?.data) {
-            setData(response.data.data);
-            setError(null);
-            try {
-              sessionStorage.setItem(`praxeo_breadth_${indexId}`, JSON.stringify(response.data.data));
-            } catch {
-              // ignore storage quota error
-            }
-            return;
-          } else {
-            throw new Error(response.data?.error || `Failed to fetch breadth data for ${indexId}`);
-          }
-        } catch (err: any) {
-          lastErr = err;
-          if (attempt < retryCount) {
-            await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)));
-          }
-        }
-      }
-      throw lastErr;
-    } catch (err: any) {
-      // Check if we have cached data before showing any error
-      try {
-        const cachedStr = sessionStorage.getItem(`praxeo_breadth_${indexId}`);
-        if (cachedStr) {
-          const cachedObj = JSON.parse(cachedStr);
-          if (cachedObj && cachedObj.stocks?.length > 0) {
-            setData(cachedObj);
-            setError(null);
-            return;
-          }
-        }
-      } catch {
-        // ignore
-      }
-
-      setData(prevData => {
-        if (!prevData) {
-          setError(err.message || 'Connecting to market telemetry...');
-        }
-        return prevData;
+      const res = await axios.get(`/api/breadth?index=${indexId}${forceRefresh ? '&refresh=true' : ''}`, {
+        timeout: 15000,
       });
+      if (res.data?.success && res.data?.data) {
+        setBreadthData(res.data.data);
+      } else {
+        throw new Error(res.data?.error || 'Failed to fetch index breadth data');
+      }
+    } catch (err: any) {
+      console.error(`Error loading breadth for ${indexId}:`, err);
+      setBreadthError(err.message || 'Error communicating with quantitative engine');
     } finally {
-      setLoading(false);
+      setLoadingBreadth(false);
     }
   }, []);
 
-  // Sync state with URL hash on load or back/forward buttons
+  // Initial load
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash;
-      if (hash.startsWith('#scatter')) {
-        setView('scatter');
-      } else if (hash.startsWith('#rotation') || hash.startsWith('#rrg')) {
-        setView('rotation');
-      } else if (hash.startsWith('#breadth')) {
-        setView('breadth');
-        const params = new URLSearchParams(hash.replace('#breadth?', '').replace('#breadth', ''));
-        const indexFromUrl = params.get('index');
-        const targetId = indexFromUrl && SECTORAL_INDICES.some(s => s.id === indexFromUrl) ? indexFromUrl : 'NIFTY_50';
-        setCurrentIndexId(targetId);
-        fetchData(targetId, false);
-      } else {
-        setView('home');
-      }
-    };
+    fetchBreadth('NIFTY_50');
+  }, [fetchBreadth]);
 
-    handleHashChange();
-    window.addEventListener('popstate', handleHashChange);
-    return () => window.removeEventListener('popstate', handleHashChange);
-  }, [fetchData]);
-
-  // Automated background polling: keep breadth data continuously fresh without manual intervention
-  useEffect(() => {
-    if (view !== 'breadth') return;
-    const interval = setInterval(() => {
-      fetchData(currentIndexId, false);
-    }, 45000); // 45 seconds seamless auto-update
-    return () => clearInterval(interval);
-  }, [view, currentIndexId, fetchData]);
-
-  // Direct Transition to NIFTY 50 on Enter Market Breadth
-  const handleEnterBreadth = () => {
-    const targetId = 'NIFTY_50';
-    setCurrentIndexId(targetId);
-    setView('breadth');
-    window.location.hash = `#breadth?index=${targetId}`;
-    fetchData(targetId, false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Direct Transition to Sector Rotation Matrix Engine
-  const handleEnterRotation = () => {
-    setView('rotation');
-    window.location.hash = '#rotation';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Direct Transition to Nifty 50 Cross-Sectional Return Scatter Plot
-  const handleEnterScatter = () => {
-    setView('scatter');
-    window.location.hash = '#scatter';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Switch Sector Index directly in Breadth
+  // Index selector handler
   const handleSelectIndex = (indexId: string) => {
-    setCurrentIndexId(indexId);
-    setView('breadth');
-    window.location.hash = `#breadth?index=${indexId}`;
-    fetchData(indexId, false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setSelectedIndexId(indexId);
+    fetchBreadth(indexId);
   };
 
-  // Back to Level 1 (Homepage)
-  const handleNavigateHome = () => {
-    setView('home');
-    window.location.hash = '';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Global header refresh handler
+  const handleGlobalRefresh = () => {
+    if (topTab === 'BREADTH') {
+      fetchBreadth(selectedIndexId, true);
+    } else {
+      fetchBreadth(selectedIndexId, true);
+    }
   };
 
-  const activeIndexDef = SECTORAL_INDICES.find(s => s.id === currentIndexId) || SECTORAL_INDICES[0];
+  // Command prompt handler for Bloomberg/Koyfin style fast navigation
+  const handleCommandSubmit = (cmd: string) => {
+    const raw = cmd.trim().toUpperCase();
+    if (!raw) return;
+
+    if (raw === 'HUB' || raw === 'HOME') {
+      setTopTab('HUB');
+    } else if (raw === 'BREADTH' || raw === 'MB' || raw === 'MARKET BREADTH') {
+      setTopTab('BREADTH');
+    } else if (raw === 'ROTATION' || raw === 'RRG' || raw === 'SECTOR ROTATION') {
+      setTopTab('ROTATION');
+    } else if (raw === 'SCATTER' || raw === 'PLOT' || raw === 'RETURN SCATTER') {
+      setTopTab('SCATTER');
+    } else if (raw === 'NEWS' || raw === 'WIRE') {
+      setTopTab('NEWS');
+    } else if (raw === 'SETTINGS' || raw === 'CONFIG') {
+      setIsSettingsModalOpen(true);
+    } else {
+      // Check if command matches any index name or keyword
+      const matched = SECTORAL_INDICES.find(
+        (idx) =>
+          idx.id === raw ||
+          idx.name.toUpperCase().includes(raw) ||
+          idx.shortName.toUpperCase().includes(raw) ||
+          idx.ticker.toUpperCase().replace('^', '').includes(raw)
+      );
+
+      if (matched) {
+        setSelectedIndexId(matched.id);
+        fetchBreadth(matched.id);
+        setTopTab('BREADTH');
+      }
+    }
+
+    setCommandValue('');
+  };
+
+  const currentIndexDef =
+    SECTORAL_INDICES.find((s) => s.id === selectedIndexId) || SECTORAL_INDICES[0];
 
   return (
-    <div className="min-h-screen bg-[#000000] text-white flex flex-col font-mono selection:bg-neutral-800 selection:text-white">
-      
-      {/* Retro Minimal Header */}
-      <MinimalHeader
-        level={view === 'home' ? 1 : 3}
-        onNavigateHome={handleNavigateHome}
-        onRefresh={() => fetchData(currentIndexId, true)}
-        loading={loading}
-        currentIndexName={view === 'rotation' ? 'SECTOR ROTATION MATRIX' : (data?.indexName || activeIndexDef.name)}
+    <div className="h-screen w-screen bg-[#000000] text-[#e3e2e2] font-mono flex flex-col overflow-hidden select-none">
+      {/* 1. Institutional Brutalist Header */}
+      <TerminalHeader
+        currentTab={topTab}
+        onTabChange={setTopTab}
+        commandValue={commandValue}
+        onCommandChange={setCommandValue}
+        onCommandSubmit={handleCommandSubmit}
+        onRefresh={handleGlobalRefresh}
+        loading={loadingBreadth}
+        onOpenSettings={() => setIsSettingsModalOpen(true)}
       />
 
-      {/* Main Screen Router */}
-      <main className="flex-1 flex flex-col">
-        {/* HOMEPAGE: 3 Quantitative Indicators (Market Breadth + Sector Rotation Matrix + Return Scatter) */}
-        {view === 'home' && (
-          <Level1Homepage
-            onEnterBreadth={handleEnterBreadth}
-            onEnterRotation={handleEnterRotation}
-            onEnterScatter={handleEnterScatter}
-          />
-        )}
+      {/* 2. Indian Market Continuous Ticker Marquee */}
+      <TerminalTickerBar />
 
-        {/* INDICATOR 3: NIFTY 50 CROSS-SECTIONAL RETURN SCATTER PLOT */}
-        {view === 'scatter' && (
-          <NiftyReturnScatterView
-            onBackToHome={handleNavigateHome}
-          />
-        )}
+      {/* 3. Main Dynamic Terminal Canvas with Vertical Sidebar (Matching screen.png) */}
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Left Brutalist Navigation Sidebar */}
+        <TerminalSidebar
+          currentTab={topTab}
+          onTabChange={setTopTab}
+          onOpenSettings={() => setIsSettingsModalOpen(true)}
+        />
 
-        {/* INDICATOR 2: SECTOR ROTATION MATRIX FULL PAGE */}
-        {view === 'rotation' && (
-          <RRGView
-            onBackHome={handleNavigateHome}
-            onNavigateBreadth={handleEnterBreadth}
-          />
-        )}
+        {/* Dynamic Main Workspace */}
+        <main className="flex-1 overflow-y-auto bg-[#000000] flex flex-col relative">
+          {topTab === 'HUB' && (
+            <Level1Homepage
+              onEnterBreadth={() => setTopTab('BREADTH')}
+              onEnterRotation={() => setTopTab('ROTATION')}
+              onEnterScatter={() => setTopTab('SCATTER')}
+              onEnterNews={() => setTopTab('NEWS')}
+            />
+          )}
 
-        {/* INDICATOR 1: MARKET BREADTH DETAIL PAGE */}
-        {view === 'breadth' && (
-          <>
-            {/* Error Message */}
-            {error && (
-              <div className="max-w-6xl mx-auto w-full px-4 pt-6">
-                <div className="p-4 border border-white/20 bg-[#0a0a0a] text-white flex items-center justify-between gap-3 text-xs rounded-xl shadow-none">
-                  <div className="flex items-center gap-2.5">
-                    <AlertCircle className="w-5 h-5 shrink-0 text-white" />
-                    <span className="font-pixel text-[10px] text-white">{error}</span>
-                  </div>
-                  <button
-                    onClick={() => fetchData(currentIndexId, true)}
-                    className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white font-pixel text-[9px] rounded transition-colors shrink-0 cursor-pointer uppercase"
-                  >
-                    RETRY
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Loading state if data is fetching for first time */}
-            {loading && !data ? (
-              <div className="py-24 flex-1 flex flex-col items-center justify-center space-y-4">
-                <div className="p-6 bg-[#0a0a0a] border border-[#262626] rounded-xl flex items-center gap-4 max-w-md shadow-lg">
-                  <RefreshCw className="w-6 h-6 animate-spin text-white" />
-                  <div>
-                    <div className="font-pixel text-xs text-white">
-                      INITIALIZING {activeIndexDef.name}...
-                    </div>
-                    <div className="text-[11px] text-neutral-400 mt-1 font-mono">
-                      Computing 1D candle closes, EMAs 9/20/50/100/200, A/D &amp; RS metrics
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              data && (
+          {topTab === 'BREADTH' && (
+            <>
+              {breadthData ? (
                 <Level3IndexDetail
-                  data={data}
-                  loading={loading}
-                  onRefresh={() => fetchData(currentIndexId, true)}
-                  onBackHome={handleNavigateHome}
+                  data={breadthData}
+                  loading={loadingBreadth}
+                  onRefresh={() => fetchBreadth(selectedIndexId, true)}
+                  onBackHome={() => setTopTab('HUB')}
                   onSelectIndex={handleSelectIndex}
                 />
-              )
-            )}
-          </>
-        )}
-      </main>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center p-8 space-y-4 text-center">
+                  {loadingBreadth ? (
+                    <div className="space-y-3">
+                      <Loader2 className="w-8 h-8 text-[#ffb800] animate-spin mx-auto" />
+                      <p className="text-xs text-[#ffb800] font-mono tracking-wider">
+                        &gt; INITIALIZING QUANTITATIVE BREADTH ENGINE // SYNCHRONIZING {currentIndexDef.name}...
+                      </p>
+                      <p className="text-[10px] text-[#808080]">
+                        Calculating EMA 9, 20, 50, 100, 200 & Advance/Decline across {currentIndexDef.stocks.length} constituents
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3 max-w-md bg-[#0a0a0a] border border-[#ff3b30] p-6">
+                      <AlertCircle className="w-6 h-6 text-[#ff3b30] mx-auto" />
+                      <p className="text-xs text-[#ff3b30] font-bold uppercase">
+                        TELEMETRY_SYNC_TIMEOUT: {breadthError || 'Data unavailable for this index.'}
+                      </p>
+                      <button
+                        onClick={() => fetchBreadth(selectedIndexId, true)}
+                        className="px-4 py-2 bg-[#ffb800] text-black font-bold text-xs uppercase hover:bg-[#ffdca1] transition-colors cursor-pointer"
+                      >
+                        [ RETRY SYNC ]
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
 
-      {/* Minimal Hacker Footer */}
-      <footer className="border-t border-[#1a1a1a] py-4 bg-[#000000] text-[11px] text-neutral-500 select-none">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <div className="flex items-center gap-2">
-            <span className="font-pixel text-white text-[10px]">Prexios</span>
-            <span className="text-neutral-700">•</span>
-            <span className="font-mono text-neutral-400 text-[11px]">By zero-sum Commune</span>
-          </div>
-          <div className="text-neutral-500 font-mono text-[11px]">
-            Created by peyush!
-          </div>
-        </div>
-      </footer>
+          {topTab === 'ROTATION' && (
+            <RRGView onBack={() => setTopTab('HUB')} />
+          )}
 
+          {topTab === 'SCATTER' && (
+            <NiftyReturnScatterView onBack={() => setTopTab('HUB')} />
+          )}
+
+          {topTab === 'NEWS' && (
+            <TerminalNewsReaderView onSelectStock={handleSelectIndex} />
+          )}
+        </main>
+      </div>
+
+      {/* 4. Terminal Bottom Telemetry Footer */}
+      <TerminalFooter
+        currentIndexName={currentIndexDef.name}
+        totalStocks={currentIndexDef.stocks.length}
+      />
+
+      {/* 5. Terminal Settings Modal */}
+      <TerminalSettingsModal
+        isOpen={isSettingsModalOpen}
+        onClose={() => setIsSettingsModalOpen(false)}
+        refreshRate={refreshRate}
+        onRefreshRateChange={setRefreshRate}
+      />
     </div>
   );
 }
