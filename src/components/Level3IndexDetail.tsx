@@ -111,199 +111,98 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
   ];
 
   return (
-    <div className="w-full bg-[#000000] px-2 sm:px-4 lg:px-6 py-3 sm:py-5 select-none font-mono">
-      <div className="max-w-5xl mx-auto space-y-3 sm:space-y-4">
+    <div className="w-full bg-[#09090b] px-4 sm:px-6 py-5">
+      <div className="max-w-[1440px] mx-auto space-y-5">
 
-        {/* Level Navigation Bar & Sliding Sector Switcher */}
-        <div className="bg-[#050508] border border-[#181826] p-2.5 sm:p-3 rounded-xl space-y-2.5 shadow-xl">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+        {/* Clean Single-Row Index Switcher */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-[#1f1f24] scrollbar-none text-xs">
+          {SECTORAL_INDICES.map((idx) => {
+            const isSelected = idx.id === (data.indexId || 'NIFTY_50');
+            return (
               <button
-                onClick={onBackHome}
-                className="flex items-center gap-1 p-1.5 px-2 rounded-lg bg-[#0a0a10] border border-[#222230] hover:border-neutral-700 text-slate-300 hover:text-white transition-all cursor-pointer flex-shrink-0 text-[9px] font-pixel"
-                title="Return to Home"
+                key={idx.id}
+                onClick={() => onSelectIndex(idx.id)}
+                className={`px-3 py-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                  isSelected
+                    ? 'bg-[#27272a] text-white font-semibold'
+                    : 'text-[#71717a] hover:text-[#e4e4e7]'
+                }`}
               >
-                <ArrowLeft className="w-3.5 h-3.5 text-white" />
-                <span className="hidden xs:inline">HOME</span>
+                {idx.name}
               </button>
-
-              <div className="min-w-0 truncate">
-                <div className="flex items-center gap-1.5 text-[8px] font-pixel text-slate-500">
-                  <span className="text-white">{currentIdxDef.stocks.length} STOCKS</span>
-                  <span>•</span>
-                  <span className="text-white truncate">{currentIdxDef.category}</span>
-                </div>
-                <h1 className="font-pixel text-xs sm:text-sm text-white tracking-tight truncate mt-0.5">
-                  {data.indexName || currentIdxDef.name}
-                </h1>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-              {/* Quick Sector Dropdown */}
-              <div className="relative">
-                <select
-                  value={data.indexId || 'NIFTY_50'}
-                  onChange={(e) => onSelectIndex(e.target.value)}
-                  className="appearance-none bg-[#0a0a10] border border-[#20202e] hover:border-white/20 text-slate-200 text-[10px] sm:text-xs px-2 sm:px-3 py-1 pr-6 sm:pr-7 rounded-lg font-mono cursor-pointer focus:outline-none focus:border-white/20"
-                >
-                  {SECTORAL_INDICES.map((s) => (
-                    <option key={s.id} value={s.id} className="bg-[#0a0a10] text-slate-200">
-                      {s.name} ({s.stocks.length})
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3 h-3 text-slate-400 absolute right-1.5 sm:right-2 top-2 pointer-events-none" />
-              </div>
-            </div>
-          </div>
-
-          {/* Smooth Horizontal Sliding / Scrolling Sector Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 border-t border-[#12121e] scrollbar-none font-mono text-[9px] sm:text-[10px]">
-            {SECTORAL_INDICES.map((idx) => {
-              const isSelected = idx.id === (data.indexId || 'NIFTY_50');
-              return (
-                <button
-                  key={idx.id}
-                  onClick={() => onSelectIndex(idx.id)}
-                  className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 flex-shrink-0 border ${
-                    isSelected
-                      ? 'bg-neutral-800 text-white font-bold border-neutral-700 '
-                      : 'bg-[#0a0a12] text-slate-400 border-[#1a1a28] hover:border-slate-500 hover:text-white'
-                  }`}
-                >
-                  <span className="font-pixel text-[8px] sm:text-[9px]">{idx.name}</span>
-                  <span className={`text-[8px] px-1 py-0.2 rounded font-mono ${isSelected ? 'bg-black/30 text-black' : 'bg-[#141420] text-slate-500'}`}>
-                    {idx.stocks.length}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+            );
+          })}
         </div>
 
-        {/* 1. TOP CARDS: Advance-Decline (A/D) Ratio & Relative Sector Strength (Compact 2-col) */}
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          
-          {/* Card 1: Advance-Decline (A/D) Ratio */}
-          <div className="bg-[#06060a] border border-[#181826] p-2.5 sm:p-3.5 rounded-xl flex flex-col justify-between space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 truncate">
-                <Scale className="w-3.5 h-3.5 text-white flex-shrink-0" />
-                <span className="font-pixel text-[8px] sm:text-[9px] text-slate-400 uppercase tracking-wider truncate">
-                  A/D RATIO
-                </span>
-              </div>
-              <span className={`font-pixel text-[7px] sm:text-[8px] px-1.5 py-0.5 rounded uppercase ${
-                data.advanceDecline.ratio >= 1
-                  ? 'bg-neutral-800/50 text-white border border-white/20'
-                  : 'bg-neutral-800/50 text-white border border-neutral-700/30'
-              }`}>
-                {data.advanceDecline.sentiment}
-              </span>
+        {/* 1. TOP METRICS: Advance / Decline & Relative Strength */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Card 1: Advance-Decline Ratio */}
+          <div className="bg-[#111114] border border-[#1f1f24] p-4 space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[#a1a1aa] font-medium">Advance / Decline</span>
+              <span className="text-[#71717a]">{data.advanceDecline.sentiment}</span>
             </div>
 
-            <div className="flex items-baseline justify-between">
-              <div className="font-pixel text-lg sm:text-2xl text-white">
+            <div className="flex items-baseline justify-between font-mono">
+              <div className="text-2xl font-semibold text-white">
                 {data.advanceDecline.ratio.toFixed(2)}
-                <span className="text-[10px] text-slate-500 font-mono ml-0.5">:1</span>
+                <span className="text-xs text-[#71717a] ml-0.5">:1</span>
               </div>
-              <div className="text-right">
-                <span className="text-[10px] sm:text-xs font-bold text-slate-300 font-mono">
-                  {data.advanceDecline.advances}:{data.advanceDecline.declines}
-                </span>
+              <div className="text-xs text-[#a1a1aa]">
+                <span className="text-[#22c55e]">{data.advanceDecline.advances} Adv</span>
+                <span className="mx-1.5 text-[#3f3f46]">·</span>
+                <span className="text-[#ef4444]">{data.advanceDecline.declines} Dec</span>
               </div>
             </div>
 
-            {/* Visual Ratio Bar */}
-            <div className="space-y-1 pt-1 border-t border-[#12121c]">
-              <div className="h-1.5 w-full bg-[#12121a] rounded-full overflow-hidden flex">
-                <div
-                  style={{ width: `${(data.advanceDecline.advances / totalStocks) * 100}%` }}
-                  className="bg-white h-full"
-                />
-                <div
-                  style={{ width: `${(data.advanceDecline.declines / totalStocks) * 100}%` }}
-                  className="bg-neutral-600 h-full"
-                />
-              </div>
-              <div className="flex justify-between text-[8px] sm:text-[9px] font-mono">
-                <span className="text-white font-bold">
-                  {data.advanceDecline.advances} Adv
-                </span>
-                <span className="text-white font-bold">
-                  {data.advanceDecline.declines} Dec
-                </span>
-              </div>
+            <div className="h-1 w-full bg-[#1f1f24] overflow-hidden flex">
+              <div
+                style={{ width: `${(data.advanceDecline.advances / totalStocks) * 100}%` }}
+                className="bg-[#22c55e] h-full"
+              />
+              <div
+                style={{ width: `${(data.advanceDecline.declines / totalStocks) * 100}%` }}
+                className="bg-[#ef4444] h-full"
+              />
             </div>
           </div>
 
-          {/* Card 2: Current Relative Sector Strength */}
-          <div className="bg-[#06060a] border border-[#181826] p-2.5 sm:p-3.5 rounded-xl flex flex-col justify-between space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 truncate">
-                <Zap className="w-3.5 h-3.5 text-white flex-shrink-0" />
-                <span className="font-pixel text-[8px] sm:text-[9px] text-slate-400 uppercase tracking-wider truncate">
-                  RS SCORE
-                </span>
-              </div>
-              <span className={`font-pixel text-[7px] sm:text-[8px] px-1.5 py-0.5 rounded uppercase ${
-                data.relativeStrength.outperforming
-                  ? 'bg-neutral-800/50 text-white border border-white/20'
-                  : 'bg-neutral-800/50 text-white border border-neutral-700/30'
-              }`}>
-                {data.relativeStrength.status}
-              </span>
+          {/* Card 2: Relative Sector Strength */}
+          <div className="bg-[#111114] border border-[#1f1f24] p-4 space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[#a1a1aa] font-medium">Relative Strength</span>
+              <span className="text-[#71717a]">{data.relativeStrength.status}</span>
             </div>
 
-            <div className="flex items-baseline justify-between">
-              <div className="font-pixel text-lg sm:text-2xl text-white">
+            <div className="flex items-baseline justify-between font-mono">
+              <div className="text-2xl font-semibold text-white">
                 {data.relativeStrength.score}
-                <span className="text-[10px] text-slate-500 font-mono ml-0.5">/100</span>
+                <span className="text-xs text-[#71717a] ml-0.5">/100</span>
               </div>
-              <div className="text-right">
-                <div className="text-[10px] sm:text-xs font-bold font-mono text-slate-200">
-                  {data.relativeStrength.benchmarkDiffPercent >= 0 ? '+' : ''}
-                  {data.relativeStrength.benchmarkDiffPercent}%
-                </div>
+              <div className={`text-xs font-medium ${data.relativeStrength.benchmarkDiffPercent >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
+                {data.relativeStrength.benchmarkDiffPercent >= 0 ? '+' : ''}
+                {data.relativeStrength.benchmarkDiffPercent}% vs Benchmark
               </div>
             </div>
 
-            {/* Visual Strength Meter */}
-            <div className="space-y-1 pt-1 border-t border-[#12121c]">
-              <div className="h-1.5 w-full bg-[#12121a] rounded-full overflow-hidden">
-                <div
-                  style={{ width: `${data.relativeStrength.score}%` }}
-                  className={`h-full transition-all duration-300 ${
-                    data.relativeStrength.score >= 50 ? 'bg-white' : 'bg-neutral-600'
-                  }`}
-                />
-              </div>
-              <div className="flex justify-between text-[8px] sm:text-[9px] font-mono text-slate-400">
-                <span>Lag</span>
-                <span className="text-slate-500">Benchmark</span>
-                <span className="text-white">Lead</span>
-              </div>
+            <div className="h-1 w-full bg-[#1f1f24] overflow-hidden">
+              <div
+                style={{ width: `${data.relativeStrength.score}%` }}
+                className={`h-full ${data.relativeStrength.score >= 50 ? 'bg-[#f59e0b]' : 'bg-[#52525b]'}`}
+              />
             </div>
           </div>
-
         </div>
 
-        {/* 2. CORE DATA TABLE: % of stocks above EMA 9, EMA 20, EMA 50, EMA 100, EMA 200 */}
-        <div className="bg-[#050508] border border-[#181826] rounded-xl overflow-hidden shadow-xl">
-          
-          <div className="p-2.5 sm:p-3 border-b border-[#141420] flex items-center justify-between gap-2">
-            <div>
-              <div className="font-pixel text-[8px] sm:text-[9px] text-white uppercase tracking-wider">
-                TODAY'S BREADTH SNAPSHOT
-              </div>
-              <h2 className="font-pixel text-[11px] sm:text-xs text-white mt-0.5">
-                MOVING AVERAGE PARTICIPATION
-              </h2>
-            </div>
-            <div className="text-[10px] font-mono text-slate-400">
-              <span className="text-white font-bold">{totalStocks}</span> Equities
-            </div>
+        {/* 2. MOVING AVERAGE PARTICIPATION TABLE */}
+        <div className="bg-[#111114] border border-[#1f1f24] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#1f1f24] flex items-center justify-between">
+            <h2 className="text-[13px] font-semibold text-white">
+              Moving Average Participation
+            </h2>
+            <span className="text-xs font-mono text-[#71717a]">
+              {totalStocks} constituents
+            </span>
           </div>
 
           <div className="w-full overflow-x-auto">
@@ -407,61 +306,51 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
 
         </div>
 
-        {/* 3. HISTORICAL MARKET BREADTH SECTION: HEATMAP TABLE MATRIX (FROM PHOTO) & LINE CHART */}
-        <div className="space-y-3">
-          
-          {/* Section Header & Master View Switcher (Heatmap vs Line Chart vs Both) */}
-          <div className="bg-[#050508] border border-[#181826] p-2.5 sm:p-3 rounded-xl flex items-center justify-between gap-2 shadow-lg">
-            <div className="flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-white" />
-              <span className="font-pixel text-[10px] sm:text-xs text-white">
-                HISTORICAL VIEW
-              </span>
-            </div>
+        {/* 3. HISTORICAL MARKET BREADTH */}
+        <div className="space-y-4">
+          <div className="bg-[#111114] border border-[#1f1f24] px-4 py-2.5 flex items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold text-white">
+              Historical Breadth
+            </span>
 
-            {/* View Mode Buttons */}
-            <div className="flex items-center rounded-lg bg-[#000000] border border-[#1e1e2c] p-0.5 text-[9px] font-pixel">
+            <div className="flex items-center bg-[#09090b] border border-[#232329] p-0.5 text-xs">
               <button
                 onClick={() => setHistoricalViewMode('HEATMAP')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded transition-all cursor-pointer ${
+                className={`px-2.5 py-1 transition-colors cursor-pointer ${
                   historicalViewMode === 'HEATMAP'
-                    ? 'bg-neutral-800 text-white font-bold shadow-pixel-green'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#27272a] text-white font-medium'
+                    : 'text-[#71717a] hover:text-white'
                 }`}
               >
-                <Table className="w-3 h-3" />
-                <span>MATRIX</span>
+                Matrix
               </button>
 
               <button
                 onClick={() => setHistoricalViewMode('CHART')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded transition-all cursor-pointer ${
+                className={`px-2.5 py-1 transition-colors cursor-pointer ${
                   historicalViewMode === 'CHART'
-                    ? 'bg-neutral-800 text-white font-bold '
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#27272a] text-white font-medium'
+                    : 'text-[#71717a] hover:text-white'
                 }`}
               >
-                <ChartIcon className="w-3 h-3" />
-                <span>CHART</span>
+                Chart
               </button>
 
               <button
                 onClick={() => setHistoricalViewMode('BOTH')}
-                className={`hidden xs:flex items-center gap-1 px-2.5 py-1 rounded transition-all cursor-pointer ${
+                className={`hidden xs:inline-block px-2.5 py-1 transition-colors cursor-pointer ${
                   historicalViewMode === 'BOTH'
-                    ? 'bg-neutral-300 text-black font-bold'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#27272a] text-white font-medium'
+                    : 'text-[#71717a] hover:text-white'
                 }`}
               >
-                <LayoutGrid className="w-3 h-3" />
-                <span>BOTH</span>
+                Both
               </button>
             </div>
           </div>
 
-          {/* VIEW 1: HEATMAP TABLE (The Stocks Above Table matching the uploaded image) */}
           {(historicalViewMode === 'HEATMAP' || historicalViewMode === 'BOTH') && (
-            <div className="bg-[#050508] border border-[#181826] p-2.5 sm:p-4 rounded-xl shadow-xl">
+            <div className="bg-[#111114] border border-[#1f1f24] p-4">
               <HistoricalBreadthHeatmap
                 timeSeries={data.timeSeriesBreadth || []}
                 timeframe={timeframe}
@@ -471,20 +360,12 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
             </div>
           )}
 
-          {/* VIEW 2: HISTORICAL LINE CHART */}
           {(historicalViewMode === 'CHART' || historicalViewMode === 'BOTH') && (
-            <div className="bg-[#050508] border border-[#181826] p-2.5 sm:p-4 rounded-xl space-y-3 shadow-xl">
-              
-              {/* Chart Header & Controls */}
-              <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-2 pb-2 border-b border-[#14141f]">
-                <div>
-                  <div className="font-pixel text-[8px] sm:text-[9px] text-white uppercase tracking-wider">
-                    TIME-SERIES
-                  </div>
-                  <h3 className="font-pixel text-[11px] sm:text-xs text-white mt-0.5">
-                    HISTORICAL LINE CHART
-                  </h3>
-                </div>
+            <div className="bg-[#111114] border border-[#1f1f24] p-4 space-y-3">
+              <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-2 pb-2 border-b border-[#1f1f24]">
+                <h3 className="text-[13px] font-semibold text-white">
+                  Historical Breadth Trend
+                </h3>
 
                 {/* Timeframe & Line Toggles */}
                 <div className="flex flex-wrap items-center gap-1.5">

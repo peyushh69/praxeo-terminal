@@ -480,210 +480,73 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-2 sm:px-4 py-4 space-y-5 font-mono select-none">
-      
-      {/* 1. TOP SUB-NAV BAR (Breadcrumbs & Direct Switch) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0a0a0a] border border-[#262626] rounded-xl p-3 sm:p-4">
-        
-        {/* Left: Indicator Title & Benchmark Info */}
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[#0a0a0a]/10 border border-[#262626]/30 flex items-center justify-center shrink-0">
-            <Compass className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h2 className="font-pixel text-sm sm:text-base text-white tracking-wide">
-              SECTOR ROTATION MATRIX
-            </h2>
-          </div>
-        </div>
-
-        {/* Right: Quick Action Controls */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Guide / Methodology Drawer Trigger */}
-          <button
-            onClick={() => setShowGuide(!showGuide)}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0a0a0a] border border-[#262626] hover:border-[#262626] text-slate-300 hover:text-white font-pixel text-[8px] sm:text-[9px] transition-all cursor-pointer"
-            title="How to interpret Rotation Matrix"
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>HOW TO READ</span>
-          </button>
-
-          {/* Refresh */}
-          <button
-            onClick={() => fetchRRGData(true)}
-            disabled={loading || isRevalidating}
-            className="p-1.5 rounded-lg bg-[#0a0a0a] border border-[#262626] hover:border-[#262626] text-slate-300 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
-            title="Refresh Rotation Matrix"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading || isRevalidating ? 'animate-spin text-white' : ''}`} />
-          </button>
-        </div>
-
-      </div>
-
-      {/* 2. METHODOLOGY & TRADING STRATEGY ACCORDION / GUIDE */}
-      {showGuide && (
-        <div className="bg-[#0a0a0a] border-2 border-[#262626]/40 rounded-xl p-4 sm:p-5 space-y-4 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between border-b border-[#262626] pb-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-white" />
-              <h3 className="font-pixel text-xs text-white">
-                SECTOR ROTATION MATRIX — METHODOLOGY &amp; TRADING GUIDE
-              </h3>
-            </div>
-            <button
-              onClick={() => setShowGuide(false)}
-              className="text-slate-400 hover:text-white font-pixel text-[9px] px-2 py-0.5 rounded bg-[#0a0a0a] border border-[#262626]"
-            >
-              CLOSE [X]
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-            {/* 1. Leading */}
-            <div className="p-3 rounded-lg bg-[#0a0a0a] border border-emerald-800/40 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-pixel text-[9px] text-emerald-400">1. LEADING (TOP-RIGHT)</span>
-                <span className="text-[10px] text-white font-bold">&gt;100 / &gt;100</span>
-              </div>
-              <p className="text-slate-300 text-[11px] leading-relaxed">
-                <strong className="text-emerald-400">Strong Outperformance + Accelerating Momentum.</strong> Sectors in this quadrant have high relative strength and are leading the benchmark rally.
-              </p>
-              <div className="text-[10px] text-emerald-300/80 font-mono bg-neutral-900/40 p-1.5 rounded">
-                ⚡ Action: Aggressive Long / Trend Following
-              </div>
-            </div>
-
-            {/* 2. Weakening */}
-            <div className="p-3 rounded-lg bg-[#0a0a0a] border border-amber-800/40 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-pixel text-[9px] text-amber-400">2. WEAKENING (BOTTOM-RIGHT)</span>
-                <span className="text-[10px] text-neutral-400 font-bold">&gt;100 / &lt;100</span>
-              </div>
-              <p className="text-slate-300 text-[11px] leading-relaxed">
-                <strong className="text-emerald-400">Outperforming but Losing Momentum.</strong> Still above benchmark trend, but velocity is slowing down and rotating toward Lagging.
-              </p>
-              <div className="text-[10px] text-amber-300/80 font-mono bg-neutral-900/40 p-1.5 rounded">
-                ⚡ Action: Trail Tight Stop-Loss / Book Profits
-              </div>
-            </div>
-
-            {/* 3. Lagging */}
-            <div className="p-3 rounded-lg bg-[#0a0a0a] border border-rose-800/40 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-pixel text-[9px] text-rose-400">3. LAGGING (BOTTOM-LEFT)</span>
-                <span className="text-[10px] text-neutral-500 font-bold">&lt;100 / &lt;100</span>
-              </div>
-              <p className="text-slate-300 text-[11px] leading-relaxed">
-                <strong className="text-neutral-500">Underperforming + Negative Momentum.</strong> Weakest sectors lagging behind the market with deteriorating relative strength.
-              </p>
-              <div className="text-[10px] text-rose-300/80 font-mono bg-neutral-900/40 p-1.5 rounded">
-                ⚡ Action: Avoid / Short Hedging / Underweight
-              </div>
-            </div>
-
-            {/* 4. Improving */}
-            <div className="p-3 rounded-lg bg-[#0a0a0a] border border-sky-800/40 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-pixel text-[9px] text-sky-400">4. IMPROVING (TOP-LEFT)</span>
-                <span className="text-[10px] text-neutral-300 font-bold">&lt;100 / &gt;100</span>
-              </div>
-              <p className="text-slate-300 text-[11px] leading-relaxed">
-                <strong className="text-neutral-300">Underperforming but Gaining Velocity.</strong> Bottoming out and rotating upward with rising momentum towards Leading.
-              </p>
-              <div className="text-[10px] text-sky-300/80 font-mono bg-neutral-900/40 p-1.5 rounded">
-                ⚡ Action: Early Breakout Watchlist / Accumulate
-              </div>
-            </div>
-          </div>
-
-          <div className="text-slate-400 text-[11px] font-mono border-t border-[#262626] pt-2 flex items-center justify-between">
-            <span>
-              💡 <em>Rotational Principle:</em> Sectors naturally travel in a <strong>clockwise cycle</strong> across the four quadrants over time.
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* 3. QUADRANT SUMMARY KPI CARDS */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-        {/* Leading Card */}
+    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-4">
+      {/* 1. COMPACT QUADRANT SUMMARY STRIP */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div
           onClick={() => setSelectedQuadrant(selectedQuadrant === 'Leading' ? 'ALL' : 'Leading')}
-          className={`p-3 rounded-xl border transition-all cursor-pointer ${
+          className={`p-3.5 border transition-colors cursor-pointer ${
             selectedQuadrant === 'Leading'
-              ? 'bg-[#0a0a0a] border-[#262626] shadow-[0_0_15px_rgba(190,242,100,0.2)]'
-              : 'bg-[#0a0a0a] border-emerald-900/40 hover:border-emerald-700/60'
+              ? 'bg-[#16161b] border-[#22c55e]'
+              : 'bg-[#111114] border-[#1f1f24] hover:border-[#2e2e36]'
           }`}
         >
           <div className="flex items-center justify-between text-xs">
-            <span className="font-pixel text-[9px] text-emerald-400">LEADING</span>
-            <span className="font-pixel text-xs px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800/60">
-              {data?.quadrantCounts.leading || 0}
-            </span>
+            <span className="font-medium text-[#22c55e]">Leading</span>
+            <span className="font-mono text-white font-semibold">{data?.quadrantCounts.leading || 0}</span>
           </div>
-          <div className="text-[10px] text-slate-400 mt-1.5 truncate">
+          <div className="text-[11px] text-[#71717a] mt-1.5 truncate">
             {data?.sectors.filter((s) => s.quadrant === 'Leading').map((s) => s.shortName).join(', ') || 'None'}
           </div>
         </div>
 
-        {/* Weakening Card */}
         <div
           onClick={() => setSelectedQuadrant(selectedQuadrant === 'Weakening' ? 'ALL' : 'Weakening')}
-          className={`p-3 rounded-xl border transition-all cursor-pointer ${
+          className={`p-3.5 border transition-colors cursor-pointer ${
             selectedQuadrant === 'Weakening'
-              ? 'bg-[#0a0a0a] border-[#262626] shadow-[0_0_15px_rgba(251,191,36,0.2)]'
-              : 'bg-[#0a0a0a] border-amber-900/40 hover:border-amber-700/60'
+              ? 'bg-[#16161b] border-[#f59e0b]'
+              : 'bg-[#111114] border-[#1f1f24] hover:border-[#2e2e36]'
           }`}
         >
           <div className="flex items-center justify-between text-xs">
-            <span className="font-pixel text-[9px] text-amber-400">WEAKENING</span>
-            <span className="font-pixel text-xs px-1.5 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800/60">
-              {data?.quadrantCounts.weakening || 0}
-            </span>
+            <span className="font-medium text-[#f59e0b]">Weakening</span>
+            <span className="font-mono text-white font-semibold">{data?.quadrantCounts.weakening || 0}</span>
           </div>
-          <div className="text-[10px] text-slate-400 mt-1.5 truncate">
+          <div className="text-[11px] text-[#71717a] mt-1.5 truncate">
             {data?.sectors.filter((s) => s.quadrant === 'Weakening').map((s) => s.shortName).join(', ') || 'None'}
           </div>
         </div>
 
-        {/* Lagging Card */}
         <div
           onClick={() => setSelectedQuadrant(selectedQuadrant === 'Lagging' ? 'ALL' : 'Lagging')}
-          className={`p-3 rounded-xl border transition-all cursor-pointer ${
+          className={`p-3.5 border transition-colors cursor-pointer ${
             selectedQuadrant === 'Lagging'
-              ? 'bg-[#0a0a0a] border-neutral-700 shadow-[0_0_15px_rgba(244,63,94,0.2)]'
-              : 'bg-[#0a0a0a] border-rose-900/40 hover:border-rose-700/60'
+              ? 'bg-[#16161b] border-[#ef4444]'
+              : 'bg-[#111114] border-[#1f1f24] hover:border-[#2e2e36]'
           }`}
         >
           <div className="flex items-center justify-between text-xs">
-            <span className="font-pixel text-[9px] text-rose-400">LAGGING</span>
-            <span className="font-pixel text-xs px-1.5 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-800/60">
-              {data?.quadrantCounts.lagging || 0}
-            </span>
+            <span className="font-medium text-[#ef4444]">Lagging</span>
+            <span className="font-mono text-white font-semibold">{data?.quadrantCounts.lagging || 0}</span>
           </div>
-          <div className="text-[10px] text-slate-400 mt-1.5 truncate">
+          <div className="text-[11px] text-[#71717a] mt-1.5 truncate">
             {data?.sectors.filter((s) => s.quadrant === 'Lagging').map((s) => s.shortName).join(', ') || 'None'}
           </div>
         </div>
 
-        {/* Improving Card */}
         <div
           onClick={() => setSelectedQuadrant(selectedQuadrant === 'Improving' ? 'ALL' : 'Improving')}
-          className={`p-3 rounded-xl border transition-all cursor-pointer ${
+          className={`p-3.5 border transition-colors cursor-pointer ${
             selectedQuadrant === 'Improving'
-              ? 'bg-[#0a0a0a] border-neutral-300 shadow-[0_0_15px_rgba(56,189,248,0.2)]'
-              : 'bg-[#0a0a0a] border-sky-900/40 hover:border-sky-700/60'
+              ? 'bg-[#16161b] border-[#38bdf8]'
+              : 'bg-[#111114] border-[#1f1f24] hover:border-[#2e2e36]'
           }`}
         >
           <div className="flex items-center justify-between text-xs">
-            <span className="font-pixel text-[9px] text-sky-400">IMPROVING</span>
-            <span className="font-pixel text-xs px-1.5 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800/60">
-              {data?.quadrantCounts.improving || 0}
-            </span>
+            <span className="font-medium text-[#38bdf8]">Improving</span>
+            <span className="font-mono text-white font-semibold">{data?.quadrantCounts.improving || 0}</span>
           </div>
-          <div className="text-[10px] text-slate-400 mt-1.5 truncate">
+          <div className="text-[11px] text-[#71717a] mt-1.5 truncate">
             {data?.sectors.filter((s) => s.quadrant === 'Improving').map((s) => s.shortName).join(', ') || 'None'}
           </div>
         </div>

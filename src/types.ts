@@ -1,4 +1,4 @@
-export type TopTab = 'HUB' | 'BREADTH' | 'ROTATION' | 'SCATTER' | 'NEWS';
+export type TopTab = 'HUB' | 'BREADTH' | 'ROTATION' | 'SCATTER' | 'SCREENER' | 'NEWS';
 
 export type SidebarTab = 'WATCHLIST' | 'SCANNERS' | 'CHAT' | 'ANALYTICS' | 'MACRO' | 'ALERTS';
 
@@ -425,4 +425,78 @@ export interface MarketNewsItem {
   bodyParagraphs?: string[];
   quote?: string;
 }
+
+export type ScreenerStrategyId = 'LONG_TERM_BREAKOUT' | 'SERIAL_HIGH' | 'QUANT_MOMENTUM' | 'VCP_SQUEEZE';
+
+export interface ScreenerStockItem {
+  symbol: string;
+  ticker: string;
+  name: string;
+  sector: string;
+  price: number;
+  changePercent: number;
+  return1W: number;
+  return1M: number;
+  return3M: number;
+  return6M: number;
+  return1Y: number;
+  week52High: number;
+  week52Low: number;
+  allTimeHigh5Y: number;
+  distFrom52WHigh: number;
+  distFromATH: number;
+  pivotLevel: number;
+  breakoutMarginPercent: number;
+  baseMonths: number;
+  zScore120: number;
+  rvol: number;
+  volume: number;
+  rsi14: number;
+  ema20: number;
+  ema50: number;
+  ema200: number;
+  isGoldenStack: boolean;
+  newHighDays15D: number;
+  consecutiveUpStreak: number;
+  upDays10D: number;
+  annualizedSlope: number;
+  rSquared: number;
+  clenowScore: number;
+  rsAlpha3M: number;
+  trendTemplateScore: number;
+  vcpRatio: number;
+  range10DPercent: number;
+  distFrom60DPivot: number;
+  longTermBreakoutScore: number;
+  serialHighScore: number;
+  quantMomentumScore: number;
+  vcpSqueezeScore: number;
+  breakoutType: string;
+  thesis: string;
+  sparkline: number[];
+}
+
+export interface SectorBreakoutSummary {
+  sector: string;
+  totalUniverse: number;
+  breakoutCount: number;
+  serialHighCount: number;
+  momentumCount: number;
+  vcpCount: number;
+  avgBreakoutScore: number;
+  topSymbols: string[];
+}
+
+export interface QuantScreenerResponse {
+  universeCount: number;
+  liveSyncedCount: number;
+  benchmarkReturn3M: number;
+  longTermBreakouts: ScreenerStockItem[];
+  serialHighRunners: ScreenerStockItem[];
+  quantMomentum: ScreenerStockItem[];
+  vcpSqueeze: ScreenerStockItem[];
+  sectorBreakdown: SectorBreakoutSummary[];
+  lastUpdated: string;
+}
+
 

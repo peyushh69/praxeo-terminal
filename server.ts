@@ -5,6 +5,8 @@ import { fetchMarketBreadth, fetchMarketTickers } from './server/yahoo.js';
 import { computeRRG } from './server/rrg.js';
 import { computeNiftyScatterMatrix } from './server/scatter.js';
 import { fetchLiveMarketNews } from './server/news.js';
+import { fetchHomeMovers } from './server/homeMovers.js';
+import { computeQuantScreeners } from './server/screener.js';
 import { SECTORAL_INDICES } from './src/data/sectoralIndices.js';
 
 async function startServer() {
@@ -16,6 +18,30 @@ async function startServer() {
   // Health check
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', time: new Date().toISOString() });
+  });
+
+  // Home page movers & penny stocks (<= ₹50) endpoint
+  app.get('/api/home-movers', async (req, res) => {
+    try {
+      const forceRefresh = req.query.refresh === 'true';
+      const data = await fetchHomeMovers(forceRefresh);
+      res.json({ success: true, data });
+    } catch (error: any) {
+      console.error('Error in /api/home-movers:', error);
+      res.status(500).json({ success: false, error: 'Failed to fetch home market movers' });
+    }
+  });
+
+  // Institutional Quantitative Screeners endpoint (Breakouts, 52W/ATH Runners, Clenow Momentum, VCP)
+  app.get('/api/screener', async (req, res) => {
+    try {
+      const forceRefresh = req.query.refresh === 'true';
+      const data = await computeQuantScreeners(forceRefresh);
+      res.json({ success: true, data });
+    } catch (error: any) {
+      console.error('Error in /api/screener:', error);
+      res.status(500).json({ success: false, error: 'Failed to run quantitative screeners' });
+    }
   });
 
   // Fast live market ticker endpoint (Nifty 50, Sensex, Bank Nifty)

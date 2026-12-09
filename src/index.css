@@ -2,34 +2,55 @@
 
 @layer base {
   body {
-    font-family: 'JetBrains Mono', monospace;
-    background-color: #000000;
-    color: #e3e2e2;
-    letter-spacing: -0.01em;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #09090b;
+    color: #f4f4f5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     margin: 0;
     padding: 0;
     overflow: hidden;
   }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Map legacy font-pixel classes to crisp institutional typography */
+  .font-pixel {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
 }
 
-/* Brutalist Scrollbar */
+/* Clean Minimal Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
-  background: #000000;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #262626;
-  border: 1px solid #000000;
+  background: #27272a;
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #ffb800;
+  background: #3f3f46;
 }
 ::-webkit-scrollbar-corner {
-  background: #000000;
+  background: transparent;
 }
 
-/* Terminal Ticker Animation */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Market Ticker Tape Animation */
 @keyframes ticker {
   0% { transform: translate3d(0, 0, 0); }
   100% { transform: translate3d(-50%, 0, 0); }
@@ -38,80 +59,15 @@
 .animate-ticker-marquee {
   display: inline-flex;
   white-space: nowrap;
-  animation: ticker 28s linear infinite;
+  animation: ticker 36s linear infinite;
 }
 
 .animate-ticker-marquee:hover {
   animation-play-state: paused;
 }
 
-/* Sparklines */
-.sparkline-up {
-  border-bottom: 1.5px solid #00ff00;
-  height: 10px;
-  width: 44px;
-  display: inline-block;
-  position: relative;
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker-marquee {
+    animation: none;
+  }
 }
-.sparkline-up::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: -5px;
-  width: 2px;
-  height: 7px;
-  background: #00ff00;
-}
-
-.sparkline-down {
-  border-top: 1.5px solid #ff0000;
-  height: 10px;
-  width: 44px;
-  display: inline-block;
-  position: relative;
-  top: 6px;
-}
-.sparkline-down::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: -5px;
-  width: 2px;
-  height: 7px;
-  background: #ff0000;
-}
-
-/* Donut Chart with Conic Gradient */
-.pie-container {
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  background: conic-gradient(
-    #ffb800 0% 45%,
-    #1a1a1a 45% 46%,
-    #00ffff 46% 75%,
-    #1a1a1a 75% 76%,
-    #00ff00 76% 90%,
-    #1a1a1a 90% 91%,
-    #ff0000 91% 100%
-  );
-  border: 1px solid #333333;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pie-inner {
-  width: 96px;
-  height: 96px;
-  background-color: #000000;
-  border-radius: 50%;
-  border: 1px solid #333333;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-}
-
-
-

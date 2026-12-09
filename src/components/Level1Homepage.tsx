@@ -1,307 +1,406 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowRight, Compass, Layers, Quote, Sliders, Terminal } from 'lucide-react';
-import { LiveMarketNewsTerminal } from './LiveMarketNewsTerminal';
-import { SECTORAL_INDICES } from '../data/sectoralIndices';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import axios from 'axios';
+import { Search } from 'lucide-react';
+
+export interface HomeMoverStock {
+  symbol: string;
+  ticker: string;
+  name: string;
+  sector: string;
+  price: number;
+  previousClose: number;
+  change: number;
+  changePercent: number;
+  weekChangePercent: number;
+  weekHigh: number;
+  weekLow: number;
+  dayHigh: number;
+  dayLow: number;
+  volume: number;
+}
+
+interface HomeMoversResponse {
+  topMovingToday: HomeMoverStock[];
+  topDroppingToday: HomeMoverStock[];
+  mostPerformingStock: HomeMoverStock | null;
+  mostDroppingStock: HomeMoverStock | null;
+  pennyStocksWeekly: HomeMoverStock[];
+  lastUpdated: string;
+  marketStatus: string;
+}
 
 interface Level1HomepageProps {
-  onEnterBreadth: () => void;
-  onEnterRotation: () => void;
-  onEnterScatter: () => void;
+  onEnterBreadth?: () => void;
+  onEnterRotation?: () => void;
+  onEnterScatter?: () => void;
   onEnterNews?: () => void;
 }
 
-interface MarketQuote {
-  quote: string;
-  author: string;
+function formatIndianVolume(vol: number): string {
+  if (!vol || isNaN(vol)) return '—';
+  if (vol >= 10000000) return `${(vol / 10000000).toFixed(2)} Cr`;
+  if (vol >= 100000) return `${(vol / 100000).toFixed(1)} L`;
+  if (vol >= 1000) return `${(vol / 1000).toFixed(0)} K`;
+  return vol.toString();
 }
 
-const MARKET_QUOTES: MarketQuote[] = [
-  {
-    quote: "In God we trust. All others must bring data.",
-    author: "W. Edwards Deming",
-  },
-  {
-    quote: "Markets are never wrong; opinions often are.",
-    author: "Jesse Livermore",
-  },
-  {
-    quote: "Price is the final arbiter.",
-    author: "Paul Tudor Jones",
-  },
-  {
-    quote: "You can't predict. You can prepare.",
-    author: "Howard Marks",
-  },
-  {
-    quote: "Amateurs think about how much money they can make. Professionals think about how much money they could lose.",
-    author: "Jack Schwager",
-  },
-  {
-    quote: "The stock market is a device for transferring money from the impatient to the patient.",
-    author: "Warren Buffett",
-  },
-  {
-    quote: "It is not what happens in the market that matters; it is how you react to it.",
-    author: "Mark Douglas",
-  },
-  {
-    quote: "If you personalize losses, you can't trade.",
-    author: "Bruce Kovner",
-  },
-  {
-    quote: "Don't anticipate and move without market confirmation.",
-    author: "Jesse Livermore",
-  },
-  {
-    quote: "Trend following is an exercise in observing and responding to the ever-present moment of now.",
-    author: "Ed Seykota",
-  },
-  {
-    quote: "It's not whether you're right or wrong, but how much you make when you're right and how much you lose when you're wrong.",
-    author: "George Soros",
-  },
-  {
-    quote: "There is nothing new in Wall Street. Whatever happens today has happened before and will happen again.",
-    author: "Jesse Livermore",
-  },
-  {
-    quote: "Risk comes from not knowing what you're doing.",
-    author: "Warren Buffett",
-  },
-  {
-    quote: "The trend is your friend until the end when it bends.",
-    author: "Ed Seykota",
-  },
-  {
-    quote: "Losers average losers.",
-    author: "Paul Tudor Jones",
-  },
-  {
-    quote: "I always define my risk, and I don't have to worry about it.",
-    author: "Tony Saliba",
-  },
-  {
-    quote: "The elements of good trading are: 1. Cutting losses, 2. Cutting losses, and 3. Cutting losses.",
-    author: "Ed Seykota",
-  },
-  {
-    quote: "Do more of what works and less of what doesn't.",
-    author: "Steve Clark",
-  },
-  {
-    quote: "The core of the problem is that people don't understand randomness.",
-    author: "Nassim Nicholas Taleb",
-  },
-  {
-    quote: "There are old traders and there are bold traders, but there are very few old, bold traders.",
-    author: "Ed Seykota",
-  },
-];
+export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
+  const [data, setData] = useState<HomeMoversResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [pennySearch, setPennySearch] = useState<string>('');
+  const [pennyPriceCap, setPennyPriceCap] = useState<number>(50);
+  const [pennySort, setPennySort] = useState<'WEEK_MOVE' | 'WEEK_GAIN' | 'DAY_MOVE' | 'PRICE_ASC' | 'VOLUME'>('WEEK_MOVE');
 
-export const Level1Homepage: React.FC<Level1HomepageProps> = ({
-  onEnterBreadth,
-  onEnterRotation,
-  onEnterScatter,
-  onEnterNews,
-}) => {
-  const [quoteIndex, setQuoteIndex] = useState<number>(0);
-
-  useEffect(() => {
+  const fetchMovers = useCallback(async (force = false) => {
+    if (!force) setLoading(true);
     try {
-      const saved = localStorage.getItem('praxeo_quote_index');
-      let nextIndex = 0;
-      if (saved !== null && !isNaN(parseInt(saved, 10))) {
-        nextIndex = (parseInt(saved, 10) + 1) % MARKET_QUOTES.length;
-      } else {
-        nextIndex = 0;
+      const res = await axios.get(`/api/home-movers${force ? '?refresh=true' : ''}`, {
+        timeout: 15000,
+      });
+      if (res.data?.success && res.data?.data) {
+        setData(res.data.data);
       }
-      localStorage.setItem('praxeo_quote_index', nextIndex.toString());
-      setQuoteIndex(nextIndex);
-    } catch {
-      setQuoteIndex(0);
+    } catch (err) {
+      console.error('Failed to load home movers:', err);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
-  const currentQuote = MARKET_QUOTES[quoteIndex] || MARKET_QUOTES[0];
+  useEffect(() => {
+    fetchMovers(false);
+    const interval = setInterval(() => fetchMovers(false), 60000);
+    return () => clearInterval(interval);
+  }, [fetchMovers]);
+
+  const filteredPennyStocks = useMemo(() => {
+    if (!data?.pennyStocksWeekly) return [];
+    const q = pennySearch.trim().toUpperCase();
+
+    return data.pennyStocksWeekly
+      .filter((stock) => {
+        if (stock.price <= 0 || stock.price > 50) return false;
+        if (stock.price > pennyPriceCap) return false;
+        if (!q) return true;
+        return (
+          stock.symbol.toUpperCase().includes(q) ||
+          stock.name.toUpperCase().includes(q) ||
+          stock.sector.toUpperCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (pennySort === 'WEEK_MOVE') return Math.abs(b.weekChangePercent) - Math.abs(a.weekChangePercent);
+        if (pennySort === 'WEEK_GAIN') return b.weekChangePercent - a.weekChangePercent;
+        if (pennySort === 'DAY_MOVE') return b.changePercent - a.changePercent;
+        if (pennySort === 'PRICE_ASC') return a.price - b.price;
+        return b.volume - a.volume;
+      });
+  }, [data, pennySearch, pennyPriceCap, pennySort]);
+
+  const topGainers = data?.topMovingToday || [];
+  const topLosers = data?.topDroppingToday || [];
+  const mostPerforming = data?.mostPerformingStock || topGainers[0] || null;
+  const mostDropping = data?.mostDroppingStock || topLosers[0] || null;
 
   return (
-    <div className="w-full min-h-[calc(100vh-80px)] bg-[#000000] flex flex-col justify-start px-3 sm:px-6 lg:px-8 py-5 select-none relative font-mono">
-      
-      {/* 1. TOP CENTER QUOTE SECTION */}
-      <div className="w-full max-w-6xl mx-auto mb-5 text-center">
-        <div className="inline-flex items-start sm:items-center gap-3 bg-[#0a0a0a] border border-[#333333] hover:border-[#ffb800] p-3 sm:px-5 sm:py-3.5 max-w-3xl mx-auto text-left transition-all">
-          <Quote className="w-4 h-4 text-[#ffb800] shrink-0 mt-0.5 sm:mt-0 opacity-90" />
-          <div className="space-y-1 flex-1">
-            <p className="text-[#e3e2e2] text-xs sm:text-sm font-mono font-medium tracking-normal leading-relaxed">
-              &ldquo;{currentQuote.quote}&rdquo;
-            </p>
-            <div className="flex items-center justify-between text-[#808080] text-[10px] sm:text-[11px] font-mono">
-              <span className="text-[#ffb800] font-semibold">— {currentQuote.author}</span>
-              <span className="text-[9px] text-[#00ffff] font-mono">[ DAILY_WISDOM ]</span>
-            </div>
+    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+      {/* ROW 1: TOP GAINERS & TOP DECLINERS */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* LEFT: TOP GAINERS */}
+        <section className="bg-[#111114] border border-[#1f1f24] flex flex-col">
+          <div className="px-4 py-3 border-b border-[#1f1f24] flex items-center justify-between">
+            <h2 className="text-[13px] font-semibold text-white tracking-tight">
+              Top Gainers
+            </h2>
+            <span className="text-[11px] text-[#71717a]">NSE · Today</span>
           </div>
-        </div>
+
+          {mostPerforming && (
+            <div className="px-4 py-2.5 bg-[#0e1511] border-b border-[#1f1f24] border-l-2 border-l-[#22c55e] flex items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-2.5">
+                <span className="text-[11px] font-mono text-[#22c55e] font-semibold">#1</span>
+                <span className="text-xs font-semibold text-white shrink-0">{mostPerforming.symbol}</span>
+                <span className="text-xs text-[#a1a1aa] truncate">{mostPerforming.name}</span>
+              </div>
+              <div className="flex items-center gap-3 font-mono text-xs shrink-0">
+                <span className="text-white font-medium">
+                  ₹{mostPerforming.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <span className="text-[#22c55e] font-semibold">
+                  +{mostPerforming.changePercent.toFixed(2)}%
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="max-h-[340px] overflow-y-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="sticky top-0 bg-[#111114] border-b border-[#1f1f24] text-[11px] text-[#71717a] font-medium z-10">
+                <tr>
+                  <th className="py-2.5 px-4 font-medium">Symbol</th>
+                  <th className="py-2.5 px-3 text-right font-medium">Price</th>
+                  <th className="py-2.5 px-3 text-right font-medium">1D</th>
+                  <th className="py-2.5 px-3 text-right hidden sm:table-cell font-medium">1W</th>
+                  <th className="py-2.5 px-4 text-right hidden md:table-cell font-medium">Volume</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1a1a1f] text-xs">
+                {loading && topGainers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-[#71717a]">
+                      Loading gainers...
+                    </td>
+                  </tr>
+                ) : (
+                  topGainers.map((stock) => (
+                    <tr key={stock.symbol} className="hover:bg-[#16161a] transition-colors">
+                      <td className="py-2.5 px-4">
+                        <div className="font-semibold text-white">{stock.symbol}</div>
+                        <div className="text-[11px] text-[#71717a] truncate max-w-[190px]">
+                          {stock.name}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono text-[#f4f4f5]">
+                        ₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono font-medium text-[#22c55e]">
+                        +{stock.changePercent.toFixed(2)}%
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono hidden sm:table-cell">
+                        <span className={stock.weekChangePercent >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}>
+                          {stock.weekChangePercent >= 0 ? '+' : ''}
+                          {stock.weekChangePercent.toFixed(2)}%
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono text-[#71717a] hidden md:table-cell">
+                        {formatIndianVolume(stock.volume)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* RIGHT: TOP DECLINERS */}
+        <section className="bg-[#111114] border border-[#1f1f24] flex flex-col">
+          <div className="px-4 py-3 border-b border-[#1f1f24] flex items-center justify-between">
+            <h2 className="text-[13px] font-semibold text-white tracking-tight">
+              Top Decliners
+            </h2>
+            <span className="text-[11px] text-[#71717a]">NSE · Today</span>
+          </div>
+
+          {mostDropping && (
+            <div className="px-4 py-2.5 bg-[#160f0f] border-b border-[#1f1f24] border-l-2 border-l-[#ef4444] flex items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-2.5">
+                <span className="text-[11px] font-mono text-[#ef4444] font-semibold">#1</span>
+                <span className="text-xs font-semibold text-white shrink-0">{mostDropping.symbol}</span>
+                <span className="text-xs text-[#a1a1aa] truncate">{mostDropping.name}</span>
+              </div>
+              <div className="flex items-center gap-3 font-mono text-xs shrink-0">
+                <span className="text-white font-medium">
+                  ₹{mostDropping.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <span className="text-[#ef4444] font-semibold">
+                  {mostDropping.changePercent.toFixed(2)}%
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="max-h-[340px] overflow-y-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="sticky top-0 bg-[#111114] border-b border-[#1f1f24] text-[11px] text-[#71717a] font-medium z-10">
+                <tr>
+                  <th className="py-2.5 px-4 font-medium">Symbol</th>
+                  <th className="py-2.5 px-3 text-right font-medium">Price</th>
+                  <th className="py-2.5 px-3 text-right font-medium">1D</th>
+                  <th className="py-2.5 px-3 text-right hidden sm:table-cell font-medium">1W</th>
+                  <th className="py-2.5 px-4 text-right hidden md:table-cell font-medium">Volume</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1a1a1f] text-xs">
+                {loading && topLosers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-[#71717a]">
+                      Loading decliners...
+                    </td>
+                  </tr>
+                ) : (
+                  topLosers.map((stock) => (
+                    <tr key={stock.symbol} className="hover:bg-[#16161a] transition-colors">
+                      <td className="py-2.5 px-4">
+                        <div className="font-semibold text-white">{stock.symbol}</div>
+                        <div className="text-[11px] text-[#71717a] truncate max-w-[190px]">
+                          {stock.name}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono text-[#f4f4f5]">
+                        ₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono font-medium text-[#ef4444]">
+                        {stock.changePercent.toFixed(2)}%
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono hidden sm:table-cell">
+                        <span className={stock.weekChangePercent >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}>
+                          {stock.weekChangePercent >= 0 ? '+' : ''}
+                          {stock.weekChangePercent.toFixed(2)}%
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono text-[#71717a] hidden md:table-cell">
+                        {formatIndianVolume(stock.volume)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
-      {/* 2. MAIN 2-COLUMN SPLIT DASHBOARD */}
-      <div className="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        
-        {/* LEFT COLUMN: 3 Primary Launch Cards */}
-        <div className="lg:col-span-5 flex flex-col space-y-4">
-          
-          <div className="flex items-center justify-between px-1 border-b border-[#262626] pb-1.5">
-            <span className="font-mono text-[11px] text-[#ffb800] font-bold tracking-wider flex items-center gap-1.5">
-              <Terminal className="w-3 h-3 text-[#ffb800]" />
-              &gt; PRIMARY_SUITE_MODULES
-            </span>
-            <span className="text-[#00ffff] font-mono text-[10px]">
-              3 ENGINES ACTIVE
+      {/* ROW 2: WIDE PENNY STOCKS PANEL (<= ₹50) */}
+      <section className="w-full bg-[#111114] border border-[#1f1f24] flex flex-col">
+        <div className="px-4 py-3 border-b border-[#1f1f24] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-[13px] font-semibold text-white tracking-tight">
+              Penny Stocks · Weekly Movers
+            </h2>
+            <span className="text-xs text-[#71717a] font-mono">
+              ≤ ₹{pennyPriceCap} · {filteredPennyStocks.length}
             </span>
           </div>
 
-          {/* OPTION 01: MARKET BREADTH */}
-          <div className="w-full bg-[#050508] border border-[#333333] hover:border-[#ffb800] p-4 text-left space-y-3 transition-all duration-150 shadow-md group">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-[#111118] border border-[#333333] flex items-center justify-center shrink-0 group-hover:border-[#ffb800] transition-colors">
-                  <Layers className="w-4.5 h-4.5 text-[#ffb800]" />
-                </div>
-                <div>
-                  <h2 className="font-mono font-bold text-xs sm:text-sm text-[#ffb800] tracking-wide">
-                    MARKET BREADTH MATRIX
-                  </h2>
-                  <p className="text-[10px] text-[#808080] font-mono">
-                    Advance/Decline & 52-Week Multi-Sector Health
-                  </p>
-                </div>
-              </div>
-              <span className="px-1.5 py-0.5 text-[9px] font-mono bg-[#111118] text-[#00ffff] border border-[#00ffff]/30">
-                {SECTORAL_INDICES.length} INDICES
-              </span>
-            </div>
-
-            <p className="text-[11px] text-neutral-400 font-mono leading-relaxed">
-              Quantitative participation tracking across EMA 9, 20, 50, 100 & 200, Golden Stacks, RSI(14) & MACD for all Indian broad market and sectoral benchmarks.
-            </p>
-
-            <button
-              id="btn-market-breadth-launch"
-              onClick={onEnterBreadth}
-              className="w-full py-2.5 bg-[#ffb800] hover:bg-[#ffdca1] text-black font-mono text-xs font-bold tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-[0.99]"
-            >
-              <span>[ LAUNCH MARKET BREADTH ]</span>
-              <ArrowRight className="w-3.5 h-3.5 text-black" />
-            </button>
-          </div>
-
-          {/* OPTION 02: SECTOR ROTATION MATRIX */}
-          <div className="w-full bg-[#050508] border border-[#333333] hover:border-[#ffb800] p-4 text-left space-y-3 transition-all duration-150 shadow-md group">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-[#111118] border border-[#333333] flex items-center justify-center shrink-0 group-hover:border-[#ffb800] transition-colors">
-                  <Compass className="w-4.5 h-4.5 text-[#00ffff]" />
-                </div>
-                <div>
-                  <h2 className="font-mono font-bold text-xs sm:text-sm text-[#00ffff] tracking-wide">
-                    SECTOR ROTATION MATRIX
-                  </h2>
-                  <p className="text-[10px] text-[#808080] font-mono">
-                    Relative Strength vs Momentum (1W to 5Y RRG)
-                  </p>
-                </div>
-              </div>
-              <span className="px-1.5 py-0.5 text-[9px] font-mono bg-[#111118] text-[#ffb800] border border-[#ffb800]/30">
-                JdK RRG
-              </span>
-            </div>
-
-            <p className="text-[11px] text-neutral-400 font-mono leading-relaxed">
-              Relative Rotation Graph mapping leading, weakening, lagging, and improving sector clusters against the Nifty 50 (^NSEI) benchmark with interactive historical trails.
-            </p>
-
-            <button
-              id="btn-rotation-matrix-launch"
-              onClick={onEnterRotation}
-              className="w-full py-2.5 bg-[#111118] hover:bg-[#ffb800] hover:text-black text-[#ffb800] border border-[#ffb800] font-mono text-xs font-bold tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-[0.99]"
-            >
-              <span>[ LAUNCH ROTATION MATRIX ]</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* OPTION 03: RETURN SCATTER PLOT */}
-          <div className="w-full bg-[#050508] border border-[#333333] hover:border-[#ffb800] p-4 text-left space-y-3 transition-all duration-150 shadow-md group">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-[#111118] border border-[#333333] flex items-center justify-center shrink-0 group-hover:border-[#ffb800] transition-colors">
-                  <Sliders className="w-4.5 h-4.5 text-[#00ff00]" />
-                </div>
-                <div>
-                  <h2 className="font-mono font-bold text-xs sm:text-sm text-[#00ff00] tracking-wide flex items-center gap-2">
-                    <span>RETURN SCATTER PLOT</span>
-                  </h2>
-                  <p className="text-[10px] text-[#808080] font-mono">
-                    Koyfin-Style Cross-Sectional Alpha & Regression
-                  </p>
-                </div>
-              </div>
-              <span className="px-1.5 py-0.5 text-[9px] font-mono bg-[#111118] text-[#00ff00] border border-[#00ff00]/30">
-                5 BENCHMARKS
-              </span>
-            </div>
-
-            <p className="text-[11px] text-neutral-400 font-mono leading-relaxed">
-              Cross-sectional return regression matrix for Nifty 50, 500, Next 50, Midcap & Smallcap with multi-timeframe linear fit, correlation & quadrant leaders.
-            </p>
-
-            <button
-              id="btn-scatter-plot-launch"
-              onClick={onEnterScatter}
-              className="w-full py-2.5 bg-[#111118] hover:bg-[#00ff00] hover:text-black text-[#00ff00] border border-[#00ff00] font-mono text-xs font-bold tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-[0.99]"
-            >
-              <span>[ LAUNCH SCATTER PLOT ]</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Small Feature Footnote */}
-          <div className="text-[9px] text-[#808080] font-mono px-1 flex items-center justify-between pt-1">
-            <span>REAL-TIME NSE DATA FEED</span>
-            <span>PROPRIETARY QUANT ALGO</span>
-          </div>
-
-        </div>
-
-        {/* RIGHT COLUMN: Real-time India Financial News Terminal */}
-        <div className="lg:col-span-7 flex flex-col space-y-2">
-          <div className="flex items-center justify-between px-1 border-b border-[#262626] pb-1.5 flex-wrap gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#00ff00] animate-ping" />
-              <span className="font-mono text-[11px] text-[#ffb800] font-bold tracking-wider">
-                &gt; LIVE_FINANCIAL_INTELLIGENCE_WIRE
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-[9px] font-mono text-[#00ffff]">
-                NSE / BSE RSS FEED
-              </span>
-              {onEnterNews && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Price Ceiling Segmented Filter */}
+            <div className="flex items-center bg-[#09090b] border border-[#232329] p-0.5 text-[11px] font-mono">
+              {[50, 25, 15, 10].map((cap) => (
                 <button
-                  onClick={onEnterNews}
-                  className="px-2 py-0.5 bg-[#ffb800] text-black font-bold text-[9px] font-mono hover:bg-[#ffdca1] transition-colors cursor-pointer"
+                  key={cap}
+                  onClick={() => setPennyPriceCap(cap)}
+                  className={`px-2 py-1 transition-colors cursor-pointer ${
+                    pennyPriceCap === cap
+                      ? 'bg-[#27272a] text-white font-semibold'
+                      : 'text-[#71717a] hover:text-[#e4e4e7]'
+                  }`}
                 >
-                  [ OPEN TERMINAL READER ↗ ]
+                  ≤₹{cap}
                 </button>
-              )}
+              ))}
+            </div>
+
+            {/* Clean Sort Selector */}
+            <select
+              value={pennySort}
+              onChange={(e) => setPennySort(e.target.value as any)}
+              className="bg-[#09090b] border border-[#232329] text-xs text-[#d4d4d8] px-2.5 py-1.5 focus:outline-none focus:border-[#3f3f46] cursor-pointer"
+            >
+              <option value="WEEK_MOVE">Sort: 1W Movement</option>
+              <option value="WEEK_GAIN">Sort: 1W Gainers</option>
+              <option value="DAY_MOVE">Sort: Today %</option>
+              <option value="PRICE_ASC">Sort: Lowest Price</option>
+              <option value="VOLUME">Sort: Volume</option>
+            </select>
+
+            {/* Compact Search */}
+            <div className="flex items-center bg-[#09090b] border border-[#232329] focus-within:border-[#3f3f46] px-2.5 h-7">
+              <Search className="w-3.5 h-3.5 text-[#71717a] mr-1.5" />
+              <input
+                type="text"
+                value={pennySearch}
+                onChange={(e) => setPennySearch(e.target.value)}
+                placeholder="Filter symbol..."
+                className="bg-transparent text-xs text-white placeholder-[#52525b] focus:outline-none w-28 sm:w-36"
+              />
             </div>
           </div>
-
-          {/* Terminal Box */}
-          <LiveMarketNewsTerminal />
         </div>
 
-      </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[680px]">
+            <thead className="bg-[#111114] border-b border-[#1f1f24] text-[11px] text-[#71717a] font-medium">
+              <tr>
+                <th className="py-2.5 px-4 font-medium">Symbol</th>
+                <th className="py-2.5 px-3 font-medium">Sector</th>
+                <th className="py-2.5 px-3 text-right font-medium">Price</th>
+                <th className="py-2.5 px-3 text-right font-medium">1W Change</th>
+                <th className="py-2.5 px-3 w-28 font-medium">Momentum</th>
+                <th className="py-2.5 px-3 text-right font-medium">1D</th>
+                <th className="py-2.5 px-3 text-right font-medium">1W Range</th>
+                <th className="py-2.5 px-4 text-right font-medium">Volume</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#1a1a1f] text-xs">
+              {loading && filteredPennyStocks.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-[#71717a]">
+                    Loading penny stocks under ₹50...
+                  </td>
+                </tr>
+              ) : filteredPennyStocks.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-10 text-center text-[#71717a]">
+                    No stocks match the current filter.
+                  </td>
+                </tr>
+              ) : (
+                filteredPennyStocks.map((stock) => {
+                  const isWeekUp = stock.weekChangePercent >= 0;
+                  const isDayUp = stock.changePercent >= 0;
+                  const barWidth = Math.min(100, Math.round(Math.abs(stock.weekChangePercent) * 4));
 
+                  return (
+                    <tr key={stock.symbol} className="hover:bg-[#16161a] transition-colors">
+                      <td className="py-2.5 px-4">
+                        <div className="font-semibold text-white">{stock.symbol}</div>
+                        <div className="text-[11px] text-[#71717a] truncate max-w-[210px]">
+                          {stock.name}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-[#a1a1aa]">{stock.sector}</td>
+                      <td className="py-2.5 px-3 text-right font-mono font-medium text-[#f59e0b]">
+                        ₹{stock.price.toFixed(2)}
+                      </td>
+                      <td
+                        className={`py-2.5 px-3 text-right font-mono font-semibold ${
+                          isWeekUp ? 'text-[#22c55e]' : 'text-[#ef4444]'
+                        }`}
+                      >
+                        {isWeekUp ? '+' : ''}
+                        {stock.weekChangePercent.toFixed(2)}%
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <div className="w-24 h-1 bg-[#1f1f24]">
+                          <div
+                            className={`h-full ${isWeekUp ? 'bg-[#22c55e]' : 'bg-[#ef4444]'}`}
+                            style={{ width: `${barWidth}%` }}
+                          />
+                        </div>
+                      </td>
+                      <td
+                        className={`py-2.5 px-3 text-right font-mono ${
+                          isDayUp ? 'text-[#22c55e]' : 'text-[#ef4444]'
+                        }`}
+                      >
+                        {isDayUp ? '+' : ''}
+                        {stock.changePercent.toFixed(2)}%
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono text-[#71717a]">
+                        {stock.weekLow.toFixed(2)} – {stock.weekHigh.toFixed(2)}
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono text-[#a1a1aa]">
+                        {formatIndianVolume(stock.volume)}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 };

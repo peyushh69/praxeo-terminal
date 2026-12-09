@@ -533,72 +533,11 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
 `;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-slate-100 font-mono select-none flex flex-col">
-      {/* 1. TOP HEADER NAVIGATION BAR */}
-      <div className="border-b border-[#262626] bg-[#0a0a0a] px-4 py-2.5">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          {/* Back Button & Title */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onBackToHome}
-              id="btn-scatter-back-home"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0a0a0a] border border-[#262626] hover:border-[#262626] text-slate-300 hover:text-white text-xs tracking-wider transition-all cursor-pointer group shadow-sm"
-              title="Return to Home"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 text-white group-hover:-translate-x-0.5 transition-transform" />
-              <span className="font-pixel text-[10px]">HOME</span>
-            </button>
-
-            <div className="h-5 w-px bg-slate-800" />
-
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0a0a0a] animate-pulse" />
-              <div>
-                <h1 className="font-pixel text-xs sm:text-sm text-white tracking-wider flex items-center gap-2">
-                  <span>{data?.benchmark.symbol || activeBenchmarkDef.name} RETURN SCATTER</span>
-                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#0a0a0a]/15 text-white border border-[#262626]/30 font-pixel">
-                    KOYFIN-STYLE
-                  </span>
-                </h1>
-                <p className="text-[10px] text-slate-400 font-mono hidden sm:block">
-                  End-of-Day Relative Outperformance Matrix &amp; Linear Regression
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Actions / Script & Refresh */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowScriptModal(true)}
-              className="px-2.5 py-1.5 rounded-lg bg-[#0a0a0a] border border-[#262626] hover:border-[#262626] text-slate-300 hover:text-white text-[11px] font-mono flex items-center gap-1.5 transition-all cursor-pointer"
-              title="View Python Quant Script"
-            >
-              <Code className="w-3.5 h-3.5 text-white" />
-              <span className="hidden sm:inline font-pixel text-[9px]">PYTHON SCRIPT</span>
-            </button>
-
-            <button
-              onClick={() => fetchData(selectedIndexId, true)}
-              disabled={loading}
-              className="p-1.5 rounded-lg bg-[#0a0a0a] border border-[#262626] hover:border-[#262626] text-slate-300 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
-              title="Refresh EOD Data"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-white' : ''}`} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. INDEX BENCHMARK SWITCHER (Nifty 50, Nifty 500, Next 50, Midcap 100, Smallcap 100 + Sectors) */}
-      <div className="border-b border-[#262626] bg-[#0a0a0a] px-4 py-2">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
-          {/* Index Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none w-full sm:w-auto">
-            <span className="text-[10px] font-pixel text-white mr-1 hidden sm:inline flex items-center gap-1">
-              <Sliders className="w-3 h-3 text-white" />
-              <span>INDEX:</span>
-            </span>
+    <div className="min-h-full bg-[#09090b] text-[#f4f4f5] flex flex-col">
+      {/* 1. CLEAN INDEX BENCHMARK SWITCHER */}
+      <div className="border-b border-[#1f1f24] bg-[#09090b] px-4 sm:px-6 py-3">
+        <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
             {SCATTER_BENCHMARKS.map((bm) => {
               const isActive = selectedIndexId === bm.id;
               return (
@@ -606,21 +545,13 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                   key={bm.id}
                   id={`btn-scatter-index-${bm.id.toLowerCase()}`}
                   onClick={() => handleSwitchIndex(bm.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-pixel tracking-wider flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? 'bg-neutral-800 text-white font-bold shadow-md shadow-neutral-500/20'
-                      : 'bg-[#0a0a0a] text-slate-300 hover:text-white hover:bg-[#0a0a0a] border border-[#262626]'
+                      ? 'bg-[#27272a] text-white font-semibold'
+                      : 'text-[#71717a] hover:text-[#e4e4e7]'
                   }`}
-                  title={bm.description}
                 >
-                  <span>{bm.shortName}</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded text-[8px] font-mono ${
-                      isActive ? 'bg-black/25 text-black font-bold' : 'bg-[#0a0a0a] text-slate-400'
-                    }`}
-                  >
-                    {bm.count}
-                  </span>
+                  {bm.shortName}
                 </button>
               );
             })}
@@ -632,15 +563,15 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                 onChange={(e) => {
                   if (e.target.value) handleSwitchIndex(e.target.value);
                 }}
-                className="bg-[#0a0a0a] text-slate-300 hover:text-white border border-[#262626] rounded-lg px-2.5 py-1.5 text-xs font-pixel tracking-wider cursor-pointer focus:outline-none focus:border-[#262626]"
+                className="bg-[#111114] text-[#a1a1aa] hover:text-white border border-[#232329] px-2.5 py-1.5 text-xs cursor-pointer focus:outline-none focus:border-[#3f3f46]"
               >
                 <option value="" disabled>
-                  MORE SECTORS...
+                  More sectors...
                 </option>
                 {SECTORAL_INDICES.filter(
                   (s) => !SCATTER_BENCHMARKS.some((b) => b.id === s.id)
                 ).map((s) => (
-                  <option key={s.id} value={s.id} className="bg-[#0a0a0a] text-white">
+                  <option key={s.id} value={s.id} className="bg-[#111114] text-white">
                     {s.name} ({s.stocks.length})
                   </option>
                 ))}
@@ -648,25 +579,20 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
             </div>
           </div>
 
-          {/* Active Index Info Pill */}
-          <div className="hidden md:flex items-center gap-2 text-[10px] text-slate-400 font-mono bg-[#0a0a0a] px-2.5 py-1 rounded border border-[#262626]">
-            <span className="text-white font-pixel">BENCHMARK:</span>
-            <span className="text-white font-bold">{data?.benchmark.symbol || activeBenchmarkDef.name}</span>
-            <span className="text-slate-600 font-mono">({data?.benchmark.ticker || activeBenchmarkDef.ticker})</span>
-            <span className="text-slate-600">•</span>
-            <span className="text-slate-300">{data?.constituents.length || activeBenchmarkDef.count} stocks</span>
-          </div>
+          <span className="hidden md:inline text-xs font-mono text-[#71717a]">
+            {data?.benchmark.symbol || activeBenchmarkDef.name} · {data?.constituents.length || activeBenchmarkDef.count} stocks
+          </span>
         </div>
       </div>
 
       {/* 2. DYNAMIC CONTROLS & TIMEFRAME TOOLBAR */}
-      <div className="border-b border-[#262626] bg-[#0a0a0a] px-4 py-2.5">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div className="border-b border-[#1f1f24] bg-[#0c0c0f] px-4 sm:px-6 py-2.5">
+        <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
           {/* Axis Dropdowns */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             {/* Y-Axis Selector */}
-            <div className="flex items-center gap-1.5 bg-[#0a0a0a] border border-[#262626] rounded-lg px-2.5 py-1 text-xs relative">
-              <span className="text-[10px] font-pixel text-white">Y-AXIS (SHORT):</span>
+            <div className="flex items-center gap-1.5 bg-[#111114] border border-[#232329] px-2.5 py-1 text-xs relative">
+              <span className="text-[11px] text-[#71717a]">Y-Axis:</span>
               <button
                 type="button"
                 onClick={(e) => {
@@ -674,16 +600,16 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                   setShowYDropdown(!showYDropdown);
                   setShowXDropdown(false);
                 }}
-                className="font-bold text-white flex items-center gap-1 hover:text-white cursor-pointer"
+                className="font-medium text-white flex items-center gap-1 cursor-pointer"
               >
                 <span>{currentYOption.label}</span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
+                <ChevronDown className="w-3 h-3 text-[#71717a]" />
               </button>
 
               {showYDropdown && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-full left-0 mt-1 w-44 bg-[#0a0a0a] border border-[#262626] rounded-lg shadow-xl z-50 py-1"
+                  className="absolute top-full left-0 mt-1 w-44 bg-[#111114] border border-[#27272a] shadow-xl z-50 py-1"
                 >
                   {TIMEFRAME_OPTIONS.map((opt) => (
                     <button
@@ -692,12 +618,12 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                         setYTimeframe(opt.id);
                         setShowYDropdown(false);
                       }}
-                      className={`w-full px-3 py-1.5 text-left text-xs font-mono flex items-center justify-between hover:bg-[#0a0a0a] ${
-                        yTimeframe === opt.id ? 'text-white font-bold bg-[#0a0a0a]' : 'text-slate-300'
+                      className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1a1a20] ${
+                        yTimeframe === opt.id ? 'text-white font-semibold' : 'text-[#a1a1aa]'
                       }`}
                     >
                       <span>{opt.label}</span>
-                      {yTimeframe === opt.id && <Check className="w-3.5 h-3.5 text-white" />}
+                      {yTimeframe === opt.id && <Check className="w-3.5 h-3.5 text-[#f59e0b]" />}
                     </button>
                   ))}
                 </div>
@@ -705,8 +631,8 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
             </div>
 
             {/* X-Axis Selector */}
-            <div className="flex items-center gap-1.5 bg-[#0a0a0a] border border-[#262626] rounded-lg px-2.5 py-1 text-xs relative">
-              <span className="text-[10px] font-pixel text-white">X-AXIS (LONG):</span>
+            <div className="flex items-center gap-1.5 bg-[#111114] border border-[#232329] px-2.5 py-1 text-xs relative">
+              <span className="text-[11px] text-[#71717a]">X-Axis:</span>
               <button
                 type="button"
                 onClick={(e) => {
@@ -714,16 +640,16 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                   setShowXDropdown(!showXDropdown);
                   setShowYDropdown(false);
                 }}
-                className="font-bold text-white flex items-center gap-1 hover:text-white cursor-pointer"
+                className="font-medium text-white flex items-center gap-1 cursor-pointer"
               >
                 <span>{currentXOption.label}</span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
+                <ChevronDown className="w-3 h-3 text-[#71717a]" />
               </button>
 
               {showXDropdown && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-full left-0 mt-1 w-44 bg-[#0a0a0a] border border-[#262626] rounded-lg shadow-xl z-50 py-1"
+                  className="absolute top-full left-0 mt-1 w-44 bg-[#111114] border border-[#27272a] shadow-xl z-50 py-1"
                 >
                   {TIMEFRAME_OPTIONS.map((opt) => (
                     <button
@@ -732,34 +658,30 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                         setXTimeframe(opt.id);
                         setShowXDropdown(false);
                       }}
-                      className={`w-full px-3 py-1.5 text-left text-xs font-mono flex items-center justify-between hover:bg-[#0a0a0a] ${
-                        xTimeframe === opt.id ? 'text-white font-bold bg-[#0a0a0a]' : 'text-slate-300'
+                      className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1a1a20] ${
+                        xTimeframe === opt.id ? 'text-white font-semibold' : 'text-[#a1a1aa]'
                       }`}
                     >
                       <span>{opt.label}</span>
-                      {xTimeframe === opt.id && <Check className="w-3.5 h-3.5 text-white" />}
+                      {xTimeframe === opt.id && <Check className="w-3.5 h-3.5 text-[#f59e0b]" />}
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Benchmark Values pill */}
-            <div className="hidden lg:flex items-center gap-2 text-[11px] bg-[#0a0a0a] px-3 py-1 rounded-lg border border-[#262626] text-slate-400">
-              <span className="font-pixel text-[9px] text-white">{data?.benchmark.symbol || activeBenchmarkDef.name}:</span>
-              <span className="text-slate-300">
-                X ({currentXOption.shortLabel}):{' '}
-                <strong className={benchmarkX >= 0 ? 'text-white' : 'text-neutral-500'}>
-                  {benchmarkX >= 0 ? '+' : ''}
-                  {benchmarkX.toFixed(2)}%
+            <div className="hidden lg:flex items-center gap-2 text-xs font-mono text-[#71717a] pl-2">
+              <span>
+                X:{' '}
+                <strong className={benchmarkX >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}>
+                  {benchmarkX >= 0 ? '+' : ''}{benchmarkX.toFixed(2)}%
                 </strong>
               </span>
-              <span className="text-slate-600">|</span>
-              <span className="text-slate-300">
-                Y ({currentYOption.shortLabel}):{' '}
-                <strong className={benchmarkY >= 0 ? 'text-white' : 'text-neutral-500'}>
-                  {benchmarkY >= 0 ? '+' : ''}
-                  {benchmarkY.toFixed(2)}%
+              <span>·</span>
+              <span>
+                Y:{' '}
+                <strong className={benchmarkY >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}>
+                  {benchmarkY >= 0 ? '+' : ''}{benchmarkY.toFixed(2)}%
                 </strong>
               </span>
             </div>
@@ -767,90 +689,75 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
 
           {/* Sector Filter & Search */}
           <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-            {/* Sector Dropdown */}
-            <div className="relative">
-              <select
-                value={selectedSector}
-                onChange={(e) => setSelectedSector(e.target.value)}
-                className="bg-[#0a0a0a] border border-[#262626] rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none focus:border-[#262626] cursor-pointer"
-              >
-                {sectorsList.map((sec) => (
-                  <option key={sec} value={sec} className="bg-[#0a0a0a] text-slate-200">
-                    {sec === 'ALL' ? 'ALL SECTORS' : sec}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              value={selectedSector}
+              onChange={(e) => setSelectedSector(e.target.value)}
+              className="bg-[#111114] border border-[#232329] px-2.5 py-1 text-xs text-[#d4d4d8] focus:outline-none cursor-pointer"
+            >
+              {sectorsList.map((sec) => (
+                <option key={sec} value={sec} className="bg-[#111114] text-[#d4d4d8]">
+                  {sec === 'ALL' ? 'All Sectors' : sec}
+                </option>
+              ))}
+            </select>
 
-            {/* Search Input */}
             <div className="relative flex-1 sm:w-36">
-              <Search className="w-3 h-3 text-slate-500 absolute left-2 top-2.5" />
+              <Search className="w-3 h-3 text-[#71717a] absolute left-2 top-2" />
               <input
                 type="text"
-                placeholder="Search stock..."
+                placeholder="Filter symbol..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-[#0a0a0a] border border-[#262626] rounded-lg pl-7 pr-2 py-1 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#262626]"
+                className="w-full bg-[#111114] border border-[#232329] pl-7 pr-2 py-1 text-xs text-white placeholder-[#52525b] focus:outline-none"
               />
             </div>
 
-            {/* Labels toggle */}
             <button
               onClick={() => setShowLabels(!showLabels)}
-              className={`px-2 py-1 rounded text-[10px] font-pixel border transition-all cursor-pointer ${
+              className={`px-2.5 py-1 text-xs font-medium border transition-colors cursor-pointer ${
                 showLabels
-                  ? 'bg-[#0a0a0a]/20 text-white border-[#262626]/50'
-                  : 'bg-[#0a0a0a] text-slate-500 border-[#262626]'
+                  ? 'bg-[#27272a] text-white border-[#3f3f46]'
+                  : 'bg-[#111114] text-[#71717a] border-[#232329]'
               }`}
-              title="Toggle stock ticker labels"
             >
-              LABELS
+              Labels
             </button>
 
-            {/* Color mode toggle */}
             <button
               onClick={() => setColorMode(colorMode === 'cyan' ? 'quadrant' : 'cyan')}
-              className={`px-2 py-1 rounded text-[10px] font-pixel border transition-all cursor-pointer ${
-                colorMode === 'quadrant'
-                  ? 'bg-[#0a0a0a]/20 text-white border-[#262626]/50'
-                  : 'bg-[#0a0a0a] text-white border-[#262626]/40'
-              }`}
-              title="Switch between Classic Cyan or Quadrant Colors"
+              className="px-2.5 py-1 text-xs font-medium border border-[#232329] bg-[#111114] text-[#d4d4d8] hover:text-white transition-colors cursor-pointer"
             >
-              {colorMode === 'cyan' ? 'KOYFIN CYAN' : 'QUADRANT'}
+              {colorMode === 'cyan' ? 'Single' : 'Quadrant'}
             </button>
           </div>
         </div>
       </div>
 
       {/* 3. MAIN WORKSPACE CONTAINER */}
-      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 flex-1 flex flex-col space-y-4">
-        {/* Loading / Error States */}
+      <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 py-5 flex-1 flex flex-col space-y-4">
         {loading && !data && (
-          <div className="flex-1 min-h-[450px] flex flex-col items-center justify-center space-y-3">
-            <RefreshCw className="w-8 h-8 text-white animate-spin" />
-            <p className="font-pixel text-xs text-slate-300 tracking-wider">
-              CALCULATING {activeBenchmarkDef.name} CROSS-SECTIONAL MATRIX...
+          <div className="flex-1 min-h-[420px] flex flex-col items-center justify-center space-y-2">
+            <RefreshCw className="w-6 h-6 text-[#f59e0b] animate-spin" />
+            <p className="text-xs text-[#a1a1aa]">
+              Loading {activeBenchmarkDef.name} return matrix...
             </p>
-            <p className="text-[11px] text-slate-500 font-mono">Fetching {activeBenchmarkDef.count} constituents EOD closes & regression</p>
           </div>
         )}
 
         {error && (
-          <div className="p-4 rounded-xl bg-[#0a0a0a] border border-rose-800 text-rose-200 text-xs flex items-center justify-between">
+          <div className="p-4 bg-[#111114] border border-[#ef4444]/40 text-[#ef4444] text-xs flex items-center justify-between">
             <span>{error}</span>
             <button
               onClick={() => fetchData(selectedIndexId, true)}
-              className="px-3 py-1 rounded bg-rose-900 text-white font-pixel text-[10px]"
+              className="px-3 py-1 bg-[#27272a] text-white text-xs cursor-pointer"
             >
-              RETRY
+              Retry
             </button>
           </div>
         )}
 
-        {/* 4. THE KOYFIN-STYLE SCATTER PLOT DISPLAY */}
         {data && (
-          <div className="bg-[#0a0a0a] border border-[#262626] rounded-xl p-3 sm:p-4 shadow-2xl relative flex flex-col">
+          <div className="bg-[#111114] border border-[#1f1f24] p-4 relative flex flex-col">
             {/* Chart Top Header (Title + Linear Regression Formula in top right corner) */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-[#262626] mb-2 px-1">
               <div className="flex items-center justify-between gap-2 min-w-0">
