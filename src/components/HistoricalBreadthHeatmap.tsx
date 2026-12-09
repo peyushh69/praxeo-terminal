@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useRef } from 'react';
 import type { TimeSeriesBreadthPoint } from '../types';
-import { ArrowUp, ArrowDown } from 'lucide-react';
+import { ArrowUp, ArrowDown, Share2 } from 'lucide-react';
+import { renderBreadthHeatmapJpeg, type GeneratedShareImage } from '../utils/shareImage';
+import { ShareImageModal } from './ShareImageModal';
 
 interface HistoricalBreadthHeatmapProps {
   timeSeries: TimeSeriesBreadthPoint[];
@@ -81,6 +83,8 @@ export const HistoricalBreadthHeatmap: React.FC<HistoricalBreadthHeatmapProps> =
 }) => {
   // Column mode: 'STANDARD' (SMA/EMA 20, 50, 100, 200) or 'WITH_9' (includes EMA 9)
   const [columnMode, setColumnMode] = useState<'STANDARD' | 'WITH_9'>('STANDARD');
+  const [shareImage, setShareImage] = useState<GeneratedShareImage | null>(null);
+  const [exportingJpeg, setExportingJpeg] = useState<boolean>(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Filter timeframe (3M = ~65 sessions, 6M = ~130 sessions)
@@ -166,8 +170,36 @@ export const HistoricalBreadthHeatmap: React.FC<HistoricalBreadthHeatmapProps> =
               {columnMode === 'WITH_9' ? '+EMA 9 (ON)' : '+EMA 9'}
             </button>
           </div>
+
+          <button
+            onClick={async () => {
+              if (filteredSeries.length === 0 || exportingJpeg) return;
+              setExportingJpeg(true);
+              try {
+                const dateSlug = new Date().toISOString().slice(0, 10);
+                const img = await renderBreadthHeatmapJpeg({
+                  indexName,
+                  timeframe,
+                  rows: filteredSeries,
+                  includeEma9: columnMode === 'WITH_9',
+                  filename: `prexios-breadth-matrix-${indexName.toLowerCase().replace(/\s+/g, '-')}-${dateSlug}.jpg`,
+                });
+                setShareImage(img);
+              } finally {
+                setExportingJpeg(false);
+              }
+            }}
+            disabled={filteredSeries.length === 0 || exportingJpeg}
+            className="px-2.5 py-1 text-[11px] font-medium border border-[#27272a] bg-[#09090b] text-[#d4d4d8] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+            title="Share Breadth Matrix as high-quality JPEG"
+          >
+            <Share2 className="w-3 h-3" />
+            <span>Share JPEG</span>
+          </button>
         </div>
       </div>
+
+      <ShareImageModal image={shareImage} onClose={() => setShareImage(null)} />
 
       {/* Main Heatmap Container - Fixed Height Scrollable Window (Sliding Viewport) */}
       <div className="w-full bg-[#0a0a0a] border border-[#262626] rounded-xl overflow-hidden shadow-2xl flex flex-col">

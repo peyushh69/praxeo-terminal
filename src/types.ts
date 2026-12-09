@@ -428,6 +428,8 @@ export interface MarketNewsItem {
 
 export type ScreenerStrategyId = 'LONG_TERM_BREAKOUT' | 'SERIAL_HIGH' | 'QUANT_MOMENTUM' | 'VCP_SQUEEZE';
 
+export type BreakoutTiming = 'TODAY' | 'THIS_WEEK' | 'RECENT' | 'BASE';
+
 export interface ScreenerStockItem {
   symbol: string;
   ticker: string;
@@ -448,6 +450,9 @@ export interface ScreenerStockItem {
   pivotLevel: number;
   breakoutMarginPercent: number;
   baseMonths: number;
+  daysSinceBreakout: number;
+  breakoutTiming: BreakoutTiming;
+  daysSinceNewHigh: number;
   zScore120: number;
   rvol: number;
   volume: number;

@@ -7,6 +7,7 @@ import {
 } from '../src/data/broadIndicesConstituents.js';
 import { calculateEMA, calculateRSI } from './indicators.js';
 import type {
+  BreakoutTiming,
   ScreenerStockItem,
   SectorBreakoutSummary,
   QuantScreenerResponse,
@@ -287,14 +288,17 @@ function generateDeterministicSeries(symbol: string): {
   const dailyCloses: number[] = [];
   let p = basePrice;
 
+  // For breakout archetype, vary the breakout day so some break out today (0d) and some this week (1-4d)
+  const breakoutStartIdx = archetype === 0 ? 251 - (h % 6) : 235;
+
   for (let i = 0; i < 252; i++) {
     const wave = Math.sin((i + (h % 31)) * 0.14) * 0.011;
     const noise = (((h * (i + 17)) % 100) - 50) / 8500;
     let drift = 0.0004;
 
     if (archetype === 0) {
-      // Flat base for 230 days, then decisive breakout in last 18 days
-      drift = i < 234 ? 0.0001 : 0.0095;
+      // Flat base, then decisive fresh breakout at breakoutStartIdx
+      drift = i < breakoutStartIdx ? 0.0001 : 0.024;
     } else if (archetype === 1) {
       // Persistent uptrend making serial highs in last 15 days
       drift = i < 235 ? 0.0014 : 0.0068;
@@ -441,16 +445,62 @@ function analyzeStock(
       ? Number(Math.min(12, volume / avgVolume).toFixed(2))
       : fallbackRvol || Number((1 + Math.max(0, changePercent) * 0.18).toFixed(2));
 
+  // 1B. EXACT BREAKOUT RECENCY (Today = 0, This Week = 1..5 trading days, Recent = 6..15, Base = >15)
+  // Find the most recent session where price decisively crossed above the prior base ceiling (or made a fresh breakout push)
+  let daysSinceBreakout = 99;
+  const recentScanDepth = Math.min(20, n - 31);
+  // Check exact crossing over pivotLevel first
+  if (price >= pivotLevel * 0.995) {
+    // Find the first session in the current consecutive run above pivotLevel
+    let runStartIdx = n - 1;
+    while (runStartIdx > Math.max(30, n - recentScanDepth) && closes[runStartIdx - 1] >= pivotLevel * 0.995) {
+      runStartIdx--;
+    }
+    daysSinceBreakout = n - 1 - runStartIdx;
+  } else {
+    // Also detect fresh rolling 60D/120D resistance breakout today or this week even if near 52W ceiling
+    for (let offset = 0; offset <= Math.min(10, n - 65); offset++) {
+      const idx = n - 1 - offset;
+      const prior60High = Math.max(...closes.slice(Math.max(0, idx - 60), idx));
+      if (closes[idx] > prior60High * 1.001 && closes[idx - 1] <= prior60High * 1.001) {
+        daysSinceBreakout = offset;
+        break;
+      }
+    }
+  }
+
+  // Boost to Today (0) if stock printed a fresh 52W/multi-year high today with positive momentum
+  const priorBeforeTodayHigh = Math.max(...closes.slice(0, n - 1));
+  if (price >= priorBeforeTodayHigh * 0.998 && changePercent > 0.3) {
+    daysSinceBreakout = 0;
+  }
+
+  let breakoutTiming: BreakoutTiming = 'BASE';
+  if (daysSinceBreakout === 0) {
+    breakoutTiming = 'TODAY';
+  } else if (daysSinceBreakout <= 5) {
+    breakoutTiming = 'THIS_WEEK';
+  } else if (daysSinceBreakout <= 15) {
+    breakoutTiming = 'RECENT';
+  }
+
   // 2. SERIAL 52W / ATH BREAKOUT RUNNER METRICS
   // Count how many of the last 15 trading days closed at/near a fresh rolling 52W high
   let newHighDays15D = 0;
+  let daysSinceNewHigh = 99;
   const lookbackRun = Math.min(15, n - 30);
-  for (let offset = lookbackRun - 1; offset >= 0; offset--) {
+  for (let offset = 0; offset < lookbackRun; offset++) {
     const idx = n - 1 - offset;
     const prevHigh = Math.max(...closes.slice(Math.max(0, idx - 250), idx));
     if (closes[idx] >= prevHigh * 0.992) {
       newHighDays15D++;
+      if (daysSinceNewHigh === 99) {
+        daysSinceNewHigh = offset;
+      }
     }
+  }
+  if (distFrom52WHigh >= -0.6 && changePercent > 0) {
+    daysSinceNewHigh = 0;
   }
 
   // Consecutive higher-close / high-water-mark streak ending today
@@ -593,6 +643,9 @@ function analyzeStock(
     pivotLevel,
     breakoutMarginPercent,
     baseMonths,
+    daysSinceBreakout,
+    breakoutTiming,
+    daysSinceNewHigh,
     zScore120,
     rvol,
     volume,
@@ -688,16 +741,32 @@ export async function computeQuantScreeners(forceRefresh = false): Promise<Quant
 
   // Build the 4 specialized professional screeners with strict quant criteria & ranked lists
 
-  // 1. Long-Term Multi-Quarter / Multi-Year Breakout Screener
+  // Freshness priority rank: TODAY (0) -> THIS_WEEK (1) -> RECENT (2) -> BASE (3)
+  const timingRank = (t: BreakoutTiming): number =>
+    t === 'TODAY' ? 0 : t === 'THIS_WEEK' ? 1 : t === 'RECENT' ? 2 : 3;
+
+  // 1. Long-Term Multi-Quarter / Multi-Year Breakout Screener — Trending Newest First (Today -> This Week -> Recent)
   const longTermBreakouts = analyzed
     .filter((s) => s.longTermBreakoutScore >= 45 && s.price > s.ema50 && s.breakoutMarginPercent >= -3.5)
-    .sort((a, b) => b.longTermBreakoutScore - a.longTermBreakoutScore || b.baseMonths - a.baseMonths)
+    .sort(
+      (a, b) =>
+        timingRank(a.breakoutTiming) - timingRank(b.breakoutTiming) ||
+        a.daysSinceBreakout - b.daysSinceBreakout ||
+        b.longTermBreakoutScore - a.longTermBreakoutScore ||
+        b.changePercent - a.changePercent
+    )
     .slice(0, 35);
 
-  // 2. Serial 52-Week High & All-Time High Runners
+  // 2. Serial 52-Week High & All-Time High Runners — Fresh Today/This Week Highs First
   const serialHighRunners = analyzed
     .filter((s) => s.serialHighScore >= 42 && s.distFrom52WHigh >= -5.5 && s.price > s.ema20)
-    .sort((a, b) => b.serialHighScore - a.serialHighScore || b.newHighDays15D - a.newHighDays15D)
+    .sort(
+      (a, b) =>
+        (a.daysSinceNewHigh <= 5 ? 0 : 1) - (b.daysSinceNewHigh <= 5 ? 0 : 1) ||
+        a.daysSinceNewHigh - b.daysSinceNewHigh ||
+        b.serialHighScore - a.serialHighScore ||
+        b.newHighDays15D - a.newHighDays15D
+    )
     .slice(0, 35);
 
   // 3. Clenow Exponential Quant Momentum Leaders

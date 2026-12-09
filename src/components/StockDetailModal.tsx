@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   X,
   TrendingUp,
@@ -11,7 +11,10 @@ import {
   Activity,
   Shield,
   Layers,
+  Share2,
 } from 'lucide-react';
+import { renderSvgChartJpeg, type GeneratedShareImage } from '../utils/shareImage';
+import { ShareImageModal } from './ShareImageModal';
 import {
   ResponsiveContainer,
   LineChart,
@@ -34,6 +37,9 @@ interface StockDetailModalProps {
 
 export const StockDetailModal: React.FC<StockDetailModalProps> = ({ stock, onClose }) => {
   const [activeChartTab, setActiveChartTab] = useState<'ema' | 'rsi' | 'macd'>('ema');
+  const [shareImage, setShareImage] = useState<GeneratedShareImage | null>(null);
+  const [exportingJpeg, setExportingJpeg] = useState<boolean>(false);
+  const chartBoxRef = useRef<HTMLDivElement>(null);
 
   if (!stock) return null;
 
@@ -268,38 +274,72 @@ export const StockDetailModal: React.FC<StockDetailModalProps> = ({ stock, onClo
 
         {/* Chart Viewport with Tabs (EMA Ribbon / RSI / MACD) */}
         {stock.history && stock.history.length > 0 && (
-          <div className="my-4 p-4 border border-[#1c2436] rounded-xl bg-[#06080e]">
+          <div ref={chartBoxRef} className="my-4 p-4 border border-[#1c2436] rounded-xl bg-[#06080e]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <h4 className="text-xs sm:text-sm font-pixel text-white flex items-center gap-1.5">
                 <BarChart2 className="w-4 h-4 text-white" />
                 <span>TECHNICAL INDICATOR CHARTS (40 TRADING DAYS)</span>
               </h4>
 
-              {/* Chart Mode Tabs */}
-              <div className="flex items-center bg-[#0a0e17] p-1 border border-[#1c2436] rounded-lg font-pixel text-[9px]">
+              {/* Chart Mode Tabs + Share JPEG */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center bg-[#0a0e17] p-1 border border-[#1c2436] rounded-lg font-pixel text-[9px]">
+                  <button
+                    onClick={() => setActiveChartTab('ema')}
+                    className={`px-2.5 py-1 rounded cursor-pointer ${
+                      activeChartTab === 'ema' ? 'bg-neutral-800 text-white font-bold' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    EMA RIBBON
+                  </button>
+                  <button
+                    onClick={() => setActiveChartTab('rsi')}
+                    className={`px-2.5 py-1 rounded cursor-pointer ${
+                      activeChartTab === 'rsi' ? 'bg-neutral-800 text-white font-bold' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    RSI (14)
+                  </button>
+                  <button
+                    onClick={() => setActiveChartTab('macd')}
+                    className={`px-2.5 py-1 rounded cursor-pointer ${
+                      activeChartTab === 'macd' ? 'bg-neutral-800 text-white font-bold' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    MACD (12,26,9)
+                  </button>
+                </div>
+
                 <button
-                  onClick={() => setActiveChartTab('ema')}
-                  className={`px-2.5 py-1 rounded cursor-pointer ${
-                    activeChartTab === 'ema' ? 'bg-neutral-800 text-white font-bold' : 'text-slate-400 hover:text-white'
-                  }`}
+                  onClick={async () => {
+                    const svg = chartBoxRef.current?.querySelector('svg.recharts-surface') as SVGSVGElement | null;
+                    if (!svg || exportingJpeg) return;
+                    setExportingJpeg(true);
+                    try {
+                      const dateSlug = new Date().toISOString().slice(0, 10);
+                      const tabName =
+                        activeChartTab === 'ema'
+                          ? 'EMA Ribbon (9/20/50/100/200)'
+                          : activeChartTab === 'rsi'
+                          ? 'RSI (14) Momentum'
+                          : 'MACD (12, 26, 9)';
+                      const img = await renderSvgChartJpeg({
+                        svgElement: svg,
+                        title: `${stock.symbol} · ${tabName}`,
+                        subtitle: `${stock.name} (${stock.sector})  ·  ₹${stock.currentPrice.toFixed(2)} (${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%)  ·  Score ${stock.bullishScore}/5`,
+                        filename: `prexios-${stock.symbol.toLowerCase()}-${activeChartTab}-${dateSlug}.jpg`,
+                      });
+                      setShareImage(img);
+                    } finally {
+                      setExportingJpeg(false);
+                    }
+                  }}
+                  disabled={exportingJpeg}
+                  className="px-2.5 py-1.5 text-xs font-semibold bg-[#f59e0b] hover:bg-[#fbbf24] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+                  title={`Share ${stock.symbol} chart as high-quality JPEG`}
                 >
-                  EMA RIBBON
-                </button>
-                <button
-                  onClick={() => setActiveChartTab('rsi')}
-                  className={`px-2.5 py-1 rounded cursor-pointer ${
-                    activeChartTab === 'rsi' ? 'bg-neutral-800 text-white font-bold' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  RSI (14)
-                </button>
-                <button
-                  onClick={() => setActiveChartTab('macd')}
-                  className={`px-2.5 py-1 rounded cursor-pointer ${
-                    activeChartTab === 'macd' ? 'bg-neutral-800 text-white font-bold' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  MACD (12,26,9)
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Share JPEG</span>
                 </button>
               </div>
             </div>
@@ -478,6 +518,8 @@ export const StockDetailModal: React.FC<StockDetailModalProps> = ({ stock, onClo
           </div>
         </div>
       </div>
+
+      <ShareImageModal image={shareImage} onClose={() => setShareImage(null)} />
     </div>
   );
 };

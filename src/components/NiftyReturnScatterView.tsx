@@ -20,7 +20,10 @@ import {
   ShieldAlert,
   HelpCircle,
   X,
+  Share2,
 } from 'lucide-react';
+import { renderSvgChartJpeg, type GeneratedShareImage } from '../utils/shareImage';
+import { ShareImageModal } from './ShareImageModal';
 import type {
   ScatterMatrixResponse,
   ScatterTimeframe,
@@ -128,8 +131,11 @@ export const NiftyReturnScatterView: React.FC<NiftyReturnScatterViewProps> = ({ 
   // Responsive mobile mode: 'fit' fits within mobile screen without any horizontal scroll; 'pan' allows wide desktop-grade canvas with smooth swipe
   const [mobileMode, setMobileMode] = useState<'fit' | 'pan'>('fit');
   const [selectedPoint, setSelectedPoint] = useState<ScatterDataPoint | null>(null);
+  const [shareImage, setShareImage] = useState<GeneratedShareImage | null>(null);
+  const [exportingJpeg, setExportingJpeg] = useState<boolean>(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const scatterSvgRef = useRef<SVGSVGElement>(null);
   const [containerWidth, setContainerWidth] = useState<number>(() => {
     if (typeof window !== 'undefined') {
       return Math.min(1200, Math.max(300, window.innerWidth - 32));
@@ -769,19 +775,59 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                 </div>
               </div>
 
-              {/* Exact Linear Regression Equation displayed like uploaded image */}
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3 bg-[#0a0a0a] px-2.5 py-1 rounded border border-[#262626] text-[10px] sm:text-[11px]">
-                <span className="text-slate-300 font-mono font-bold tracking-wider">
-                  {regression.equation}
-                </span>
-                <span className="text-slate-600 hidden xs:inline">|</span>
-                <span className="font-mono text-slate-300">
-                  R² = <strong className="text-white">{regression.rSquared.toFixed(4)}</strong>
-                </span>
-                <span className="text-slate-600 hidden xs:inline">|</span>
-                <span className="font-mono text-slate-300">
-                  r = <strong className="text-white">{regression.correlation.toFixed(3)}</strong>
-                </span>
+              {/* Exact Linear Regression Equation + Share JPEG */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 bg-[#0a0a0a] px-2.5 py-1 rounded border border-[#262626] text-[10px] sm:text-[11px]">
+                  <span className="text-slate-300 font-mono font-bold tracking-wider">
+                    {regression.equation}
+                  </span>
+                  <span className="text-slate-600 hidden xs:inline">|</span>
+                  <span className="font-mono text-slate-300">
+                    R² = <strong className="text-white">{regression.rSquared.toFixed(4)}</strong>
+                  </span>
+                  <span className="text-slate-600 hidden xs:inline">|</span>
+                  <span className="font-mono text-slate-300">
+                    r = <strong className="text-white">{regression.correlation.toFixed(3)}</strong>
+                  </span>
+                </div>
+
+                <button
+                  onClick={async () => {
+                    if (!scatterSvgRef.current || !data || exportingJpeg) return;
+                    setExportingJpeg(true);
+                    try {
+                      const dateSlug = new Date().toISOString().slice(0, 10);
+                      const bmLabel = data.benchmark?.symbol || activeBenchmarkDef.name;
+                      const img = await renderSvgChartJpeg({
+                        svgElement: scatterSvgRef.current,
+                        title: `${bmLabel} · ${currentXOption.shortLabel} vs ${currentYOption.shortLabel} Return Scatter`,
+                        subtitle: `${regression.equation}  ·  R² = ${regression.rSquared.toFixed(4)}  ·  r = ${regression.correlation.toFixed(3)}  ·  ${selectedSector === 'ALL' ? 'All Sectors' : selectedSector}`,
+                        legendItems:
+                          colorMode === 'quadrant'
+                            ? [
+                                { label: 'Leaders', color: '#bef264' },
+                                { label: 'Reversals', color: '#38bdf8' },
+                                { label: 'Pullbacks', color: '#fbbf24' },
+                                { label: 'Laggards', color: '#f87171' },
+                              ]
+                            : [
+                                { label: `${bmLabel} Constituents`, color: '#ff8800' },
+                                { label: 'OLS Regression Fit', color: '#cbd5e1' },
+                              ],
+                        filename: `prexios-scatter-${selectedIndexId.toLowerCase()}-${currentXOption.shortLabel}-${currentYOption.shortLabel}-${dateSlug}.jpg`,
+                      });
+                      setShareImage(img);
+                    } finally {
+                      setExportingJpeg(false);
+                    }
+                  }}
+                  disabled={exportingJpeg}
+                  className="px-2.5 py-1 text-xs font-semibold bg-[#f59e0b] hover:bg-[#fbbf24] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+                  title="Share Return Scatter Chart as high-quality JPEG photo"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Share JPEG</span>
+                </button>
               </div>
             </div>
 
@@ -832,6 +878,7 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
               }}
             >
               <svg
+                ref={scatterSvgRef}
                 width={activeCanvasWidth}
                 height={chartHeight}
                 viewBox={`0 0 ${activeCanvasWidth} ${chartHeight}`}
@@ -1701,6 +1748,8 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
           </div>
         </div>
       )}
+
+      <ShareImageModal image={shareImage} onClose={() => setShareImage(null)} />
     </div>
   );
 };

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import axios from 'axios';
-import { Search } from 'lucide-react';
+import { Search, Share2 } from 'lucide-react';
+import { renderHomeMoversJpeg, type GeneratedShareImage } from '../utils/shareImage';
+import { ShareImageModal } from './ShareImageModal';
 
 export interface HomeMoverStock {
   symbol: string;
@@ -50,6 +52,8 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
   const [pennySearch, setPennySearch] = useState<string>('');
   const [pennyPriceCap, setPennyPriceCap] = useState<number>(50);
   const [pennySort, setPennySort] = useState<'WEEK_MOVE' | 'WEEK_GAIN' | 'DAY_MOVE' | 'PRICE_ASC' | 'VOLUME'>('WEEK_MOVE');
+  const [shareImage, setShareImage] = useState<GeneratedShareImage | null>(null);
+  const [exportingJpeg, setExportingJpeg] = useState<boolean>(false);
 
   const fetchMovers = useCallback(async (force = false) => {
     if (!force) setLoading(true);
@@ -102,17 +106,67 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
   const mostPerforming = data?.mostPerformingStock || topGainers[0] || null;
   const mostDropping = data?.mostDroppingStock || topLosers[0] || null;
 
+  const handleShareMovers = async (mode: 'GAINERS' | 'DECLINERS' | 'PENNY') => {
+    if (exportingJpeg) return;
+    const stocks =
+      mode === 'GAINERS'
+        ? topGainers
+        : mode === 'DECLINERS'
+        ? topLosers
+        : filteredPennyStocks;
+    if (stocks.length === 0) return;
+
+    setExportingJpeg(true);
+    try {
+      const dateSlug = new Date().toISOString().slice(0, 10);
+      const title =
+        mode === 'GAINERS'
+          ? 'Top Gainers'
+          : mode === 'DECLINERS'
+          ? 'Top Decliners'
+          : `Penny Stocks · Weekly Movers (≤ ₹${pennyPriceCap})`;
+      const subtitle =
+        mode === 'GAINERS'
+          ? 'Strongest intraday performers today'
+          : mode === 'DECLINERS'
+          ? 'Sharpest intraday decliners today'
+          : `Active weekly movers priced at or below ₹${pennyPriceCap} (${filteredPennyStocks.length} stocks)`;
+
+      const img = await renderHomeMoversJpeg({
+        title,
+        subtitle,
+        mode,
+        stocks,
+        filename: `prexios-${mode.toLowerCase()}-${dateSlug}.jpg`,
+      });
+      setShareImage(img);
+    } finally {
+      setExportingJpeg(false);
+    }
+  };
+
   return (
     <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
       {/* ROW 1: TOP GAINERS & TOP DECLINERS */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* LEFT: TOP GAINERS */}
         <section className="bg-[#111114] border border-[#1f1f24] flex flex-col">
-          <div className="px-4 py-3 border-b border-[#1f1f24] flex items-center justify-between">
-            <h2 className="text-[13px] font-semibold text-white tracking-tight">
-              Top Gainers
-            </h2>
-            <span className="text-[11px] text-[#71717a]">NSE · Today</span>
+          <div className="px-4 py-3 border-b border-[#1f1f24] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[13px] font-semibold text-white tracking-tight">
+                Top Gainers
+              </h2>
+              <span className="text-[11px] text-[#71717a]">Today</span>
+            </div>
+            <button
+              onClick={() => handleShareMovers('GAINERS')}
+              disabled={topGainers.length === 0 || exportingJpeg}
+              className="px-2 py-1 text-[11px] font-medium border border-[#232329] bg-[#09090b] text-[#a1a1aa] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+              title="Share Top Gainers as JPEG"
+            >
+              <Share2 className="w-3 h-3" />
+              <span>Share</span>
+            </button>
           </div>
 
           {mostPerforming && (
@@ -185,11 +239,22 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
 
         {/* RIGHT: TOP DECLINERS */}
         <section className="bg-[#111114] border border-[#1f1f24] flex flex-col">
-          <div className="px-4 py-3 border-b border-[#1f1f24] flex items-center justify-between">
-            <h2 className="text-[13px] font-semibold text-white tracking-tight">
-              Top Decliners
-            </h2>
-            <span className="text-[11px] text-[#71717a]">NSE · Today</span>
+          <div className="px-4 py-3 border-b border-[#1f1f24] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[13px] font-semibold text-white tracking-tight">
+                Top Decliners
+              </h2>
+              <span className="text-[11px] text-[#71717a]">Today</span>
+            </div>
+            <button
+              onClick={() => handleShareMovers('DECLINERS')}
+              disabled={topLosers.length === 0 || exportingJpeg}
+              className="px-2 py-1 text-[11px] font-medium border border-[#232329] bg-[#09090b] text-[#a1a1aa] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+              title="Share Top Decliners as JPEG"
+            >
+              <Share2 className="w-3 h-3" />
+              <span>Share</span>
+            </button>
           </div>
 
           {mostDropping && (
@@ -315,6 +380,16 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
                 className="bg-transparent text-xs text-white placeholder-[#52525b] focus:outline-none w-28 sm:w-36"
               />
             </div>
+
+            <button
+              onClick={() => handleShareMovers('PENNY')}
+              disabled={filteredPennyStocks.length === 0 || exportingJpeg}
+              className="px-2.5 py-1 text-xs font-medium border border-[#232329] bg-[#09090b] text-[#a1a1aa] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+              title="Share Penny Stocks box as JPEG"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Share JPEG</span>
+            </button>
           </div>
         </div>
 
@@ -401,6 +476,8 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
           </table>
         </div>
       </section>
+
+      <ShareImageModal image={shareImage} onClose={() => setShareImage(null)} />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   ResponsiveContainer,
   LineChart,
@@ -14,6 +14,8 @@ import type { MarketBreadthResponse, StockBreadthItem } from '../types';
 import { HistoricalBreadthHeatmap } from './HistoricalBreadthHeatmap';
 import { StockTable } from './StockTable';
 import { StockDetailModal } from './StockDetailModal';
+import { ShareImageModal } from './ShareImageModal';
+import { renderSvgChartJpeg, type GeneratedShareImage } from '../utils/shareImage';
 import {
   ArrowLeft,
   Activity,
@@ -24,6 +26,7 @@ import {
   Table,
   LineChart as ChartIcon,
   LayoutGrid,
+  Share2,
 } from 'lucide-react';
 
 interface Level3IndexDetailProps {
@@ -53,6 +56,9 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
   const [selectedStock, setSelectedStock] = useState<StockBreadthItem | null>(null);
   const [activeStockFilter, setActiveStockFilter] = useState<string>('all');
   const [selectedStockSector, setSelectedStockSector] = useState<string>('All Sectors');
+  const [shareImage, setShareImage] = useState<GeneratedShareImage | null>(null);
+  const [exportingJpeg, setExportingJpeg] = useState<boolean>(false);
+  const breadthChartContainerRef = useRef<HTMLDivElement>(null);
 
   const totalStocks = data.summary.totalStocks || 1;
   const currentIdxDef = SECTORAL_INDICES.find(s => s.id === data.indexId) || SECTORAL_INDICES[0];
@@ -407,11 +413,46 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
                       </button>
                     ))}
                   </div>
+
+                  <button
+                    onClick={async () => {
+                      const svg = (breadthChartContainerRef.current?.querySelector('svg.recharts-surface') ||
+                        breadthChartContainerRef.current?.querySelector('svg')) as SVGSVGElement | null;
+                      if (!svg || exportingJpeg) return;
+                      setExportingJpeg(true);
+                      try {
+                        const dateSlug = new Date().toISOString().slice(0, 10);
+                        const idxName = data.indexName || currentIdxDef.name;
+                        const img = await renderSvgChartJpeg({
+                          svgElement: svg,
+                          title: `${idxName} · Historical Breadth Trend`,
+                          subtitle: `Percentage of constituents above moving averages (${timeframe} · Filter: ${activeLineFilter})`,
+                          legendItems: [
+                            { label: 'EMA 9', color: '#ff3b00' },
+                            { label: 'EMA 20', color: '#ffffff' },
+                            { label: 'EMA 50', color: '#ff8800' },
+                            { label: 'EMA 100', color: '#c084fc' },
+                            { label: 'EMA 200', color: '#f59e0b' },
+                          ],
+                          filename: `prexios-breadth-chart-${idxName.toLowerCase().replace(/\s+/g, '-')}-${dateSlug}.jpg`,
+                        });
+                        setShareImage(img);
+                      } finally {
+                        setExportingJpeg(false);
+                      }
+                    }}
+                    disabled={chartData.length === 0 || exportingJpeg}
+                    className="px-2.5 py-1 text-[11px] font-medium border border-[#27272a] bg-[#09090b] text-[#d4d4d8] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+                    title="Share Breadth Trend Chart as high-quality JPEG"
+                  >
+                    <Share2 className="w-3 h-3" />
+                    <span>Share JPEG</span>
+                  </button>
                 </div>
               </div>
 
               {/* Chart Rendering Area */}
-              <div className="h-56 sm:h-72 w-full pt-1">
+              <div ref={breadthChartContainerRef} className="h-56 sm:h-72 w-full pt-1">
                 {chartData.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
@@ -570,6 +611,8 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
             onClose={() => setSelectedStock(null)}
           />
         )}
+
+        <ShareImageModal image={shareImage} onClose={() => setShareImage(null)} />
 
       </div>
     </div>

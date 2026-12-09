@@ -7,16 +7,28 @@ import {
   Check,
   X,
   Sigma,
+  Image as ImageIcon,
 } from 'lucide-react';
 import type {
   QuantScreenerResponse,
   ScreenerStockItem,
   ScreenerStrategyId,
+  BreakoutTiming,
 } from '../types';
+import {
+  renderTop5ScreenerJpeg,
+  renderSingleStockJpeg,
+  formatBreakoutAge,
+  type GeneratedShareImage,
+} from '../utils/shareImage';
+import { ShareImageModal } from './ShareImageModal';
+
+type RecencyFilter = 'ALL' | 'TODAY' | 'THIS_WEEK';
 
 interface StrategyMeta {
   id: ScreenerStrategyId;
   label: string;
+  top5Title: string;
   formula: string;
   criteria: string[];
 }
@@ -25,26 +37,29 @@ const STRATEGIES: StrategyMeta[] = [
   {
     id: 'LONG_TERM_BREAKOUT',
     label: 'Long-Term Breakout',
+    top5Title: 'Top 5 New Breakouts',
     formula: 'Breakout Margin = (P - H_base) / H_base  ·  Z_120 = (P - μ_120) / σ_120  ·  RVOL = Vol / AvgVol_60D',
     criteria: [
       'Price clearing or testing prior 6M–5Y base resistance ceiling (Margin ≥ -3.5%)',
       'Confirmed uptrend alignment (Price > EMA 50 and Price > EMA 200)',
-      'Statistical Z-Score expansion above 120-day mean with relative volume support',
+      'Ranked newest first: Today breakouts -> This Week -> Recent base expansions',
     ],
   },
   {
     id: 'SERIAL_HIGH',
     label: '52W & ATH Runners',
+    top5Title: 'Top 5 · 52W & ATH Runners',
     formula: 'NewHighDays_15D = Σ I(C_i ≥ 0.992 · max(C_{i-250..i-1}))  ·  Dist_ATH = (P - ATH_5Y) / ATH_5Y',
     criteria: [
       'Trading within 5.5% of 52-Week High or making fresh 5-Year All-Time Highs',
-      'Repeated rolling 52W-high closes across the trailing 15 trading sessions',
+      'Fresh today & this-week 52W/ATH prints prioritized at top of list',
       'Sustained upward close streak above EMA 20 with strong RSI(14) momentum',
     ],
   },
   {
     id: 'QUANT_MOMENTUM',
     label: 'Quant Momentum',
+    top5Title: 'Top 5 Quant Momentum',
     formula: 'ln(P_t) = α + βt  ·  Clenow Score = (e^{252β} - 1) × R²  ·  Alpha_3M = R_stock(3M) - R_NIFTY(3M)',
     criteria: [
       'Positive annualized exponential slope (> +12%) with smooth regression fit (R² ≥ 0.45)',
@@ -55,6 +70,7 @@ const STRATEGIES: StrategyMeta[] = [
   {
     id: 'VCP_SQUEEZE',
     label: 'VCP Squeeze',
+    top5Title: 'Top 5 VCP Squeeze Setups',
     formula: 'VCP = σ_10D / σ_60D  ·  Coil_10D = (High_10D - Low_10D) / P  ·  PivotDist = (P - H_60D) / H_60D',
     criteria: [
       'Sharp volatility contraction (σ₁₀ / σ₆₀ ≤ 0.92) indicating supply absorption',
@@ -70,6 +86,13 @@ function formatVolume(vol: number): string {
   if (vol >= 100000) return `${(vol / 100000).toFixed(1)} L`;
   if (vol >= 1000) return `${(vol / 1000).toFixed(0)} K`;
   return String(vol);
+}
+
+function timingRank(t?: BreakoutTiming): number {
+  if (t === 'TODAY') return 0;
+  if (t === 'THIS_WEEK') return 1;
+  if (t === 'RECENT') return 2;
+  return 3;
 }
 
 const MiniSparkline: React.FC<{ values: number[]; positive: boolean; pivot?: number }> = ({
@@ -185,9 +208,10 @@ function getScoreForStrategy(stock: ScreenerStockItem, strategy: ScreenerStrateg
 
 function buildShareableStockPitch(stock: ScreenerStockItem, strategyMeta: StrategyMeta): string {
   const score = getScoreForStrategy(stock, strategyMeta.id);
+  const age = formatBreakoutAge(stock, strategyMeta.id);
   return [
     `${stock.symbol} (NSE) — ${stock.name}`,
-    `Sector: ${stock.sector} | Screener: ${strategyMeta.label} (${score}/100)`,
+    `Sector: ${stock.sector} | ${strategyMeta.label} (${score}/100) | ${age.label}`,
     `Price: ₹${stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })} (${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}% 1D)`,
     `Returns: 1M ${stock.return1M >= 0 ? '+' : ''}${stock.return1M.toFixed(1)}% | 3M ${stock.return3M >= 0 ? '+' : ''}${stock.return3M.toFixed(1)}% | 1Y ${stock.return1Y >= 0 ? '+' : ''}${stock.return1Y.toFixed(1)}%`,
     `52W High: ₹${stock.week52High.toFixed(2)} (${stock.distFrom52WHigh.toFixed(1)}%) | 5Y ATH: ₹${stock.allTimeHigh5Y.toFixed(2)} (${stock.distFromATH.toFixed(1)}%)`,
@@ -203,9 +227,12 @@ export const QuantScreenerView: React.FC = () => {
 
   const [activeStrategy, setActiveStrategy] = useState<ScreenerStrategyId>('LONG_TERM_BREAKOUT');
   const [selectedSector, setSelectedSector] = useState<string>('ALL');
+  const [recencyFilter, setRecencyFilter] = useState<RecencyFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showMathDrawer, setShowMathDrawer] = useState<boolean>(false);
   const [shareStock, setShareStock] = useState<ScreenerStockItem | null>(null);
+  const [shareImage, setShareImage] = useState<GeneratedShareImage | null>(null);
+  const [exportingJpeg, setExportingJpeg] = useState<boolean>(false);
   const [copyToast, setCopyToast] = useState<string | null>(null);
 
   const fetchScreener = useCallback(async (force = false) => {
@@ -250,11 +277,30 @@ export const QuantScreenerView: React.FC = () => {
     }
   }, [data, activeStrategy]);
 
+  const supportsRecencyFilter =
+    activeStrategy === 'LONG_TERM_BREAKOUT' || activeStrategy === 'SERIAL_HIGH';
+
+  const recencyCounts = useMemo(() => {
+    let today = 0;
+    let thisWeek = 0;
+    for (const st of rawStrategyList) {
+      const d = activeStrategy === 'SERIAL_HIGH' ? st.daysSinceNewHigh : st.daysSinceBreakout;
+      if (d === 0) today++;
+      if (d <= 5) thisWeek++;
+    }
+    return { today, thisWeek };
+  }, [rawStrategyList, activeStrategy]);
+
   const filteredStocks = useMemo(() => {
     const q = searchQuery.trim().toUpperCase();
     return rawStrategyList
       .filter((st) => {
         if (selectedSector !== 'ALL' && st.sector !== selectedSector) return false;
+        if (supportsRecencyFilter && recencyFilter !== 'ALL') {
+          const d = activeStrategy === 'SERIAL_HIGH' ? st.daysSinceNewHigh : st.daysSinceBreakout;
+          if (recencyFilter === 'TODAY' && d !== 0) return false;
+          if (recencyFilter === 'THIS_WEEK' && d > 5) return false;
+        }
         if (q) {
           return (
             st.symbol.toUpperCase().includes(q) ||
@@ -264,8 +310,30 @@ export const QuantScreenerView: React.FC = () => {
         }
         return true;
       })
-      .sort((a, b) => getScoreForStrategy(b, activeStrategy) - getScoreForStrategy(a, activeStrategy));
-  }, [rawStrategyList, selectedSector, searchQuery, activeStrategy]);
+      .sort((a, b) => {
+        if (activeStrategy === 'LONG_TERM_BREAKOUT') {
+          return (
+            timingRank(a.breakoutTiming) - timingRank(b.breakoutTiming) ||
+            (a.daysSinceBreakout ?? 99) - (b.daysSinceBreakout ?? 99) ||
+            b.longTermBreakoutScore - a.longTermBreakoutScore ||
+            b.changePercent - a.changePercent
+          );
+        }
+        if (activeStrategy === 'SERIAL_HIGH') {
+          const aFresh = (a.daysSinceNewHigh ?? 99) <= 5 ? 0 : 1;
+          const bFresh = (b.daysSinceNewHigh ?? 99) <= 5 ? 0 : 1;
+          return (
+            aFresh - bFresh ||
+            (a.daysSinceNewHigh ?? 99) - (b.daysSinceNewHigh ?? 99) ||
+            b.serialHighScore - a.serialHighScore ||
+            b.newHighDays15D - a.newHighDays15D
+          );
+        }
+        return getScoreForStrategy(b, activeStrategy) - getScoreForStrategy(a, activeStrategy);
+      });
+  }, [rawStrategyList, selectedSector, recencyFilter, searchQuery, activeStrategy, supportsRecencyFilter]);
+
+  const top5Stocks = useMemo(() => filteredStocks.slice(0, 5), [filteredStocks]);
 
   const getSectorCount = (sec: {
     breakoutCount: number;
@@ -299,22 +367,65 @@ export const QuantScreenerView: React.FC = () => {
     }
   };
 
-  const handleCopyTop5 = () => {
-    const top5 = filteredStocks.slice(0, 5);
-    if (top5.length === 0) return;
-    const header = `PREXIOS · ${activeStrategyMeta.label}${selectedSector !== 'ALL' ? ` (${selectedSector})` : ''}`;
-    const body = top5
-      .map((s, idx) => {
-        const sc = getScoreForStrategy(s, activeStrategy);
-        return `${idx + 1}. ${s.symbol} (${s.sector}) — ₹${s.price.toFixed(2)} | 3M ${s.return3M >= 0 ? '+' : ''}${s.return3M.toFixed(1)}% | Score ${sc}/100`;
-      })
-      .join('\n');
-    handleCopyText(`${header}\n${body}`, 'Top 5 copied');
+  const handleShareTop5Jpeg = async () => {
+    if (top5Stocks.length === 0 || exportingJpeg) return;
+    setExportingJpeg(true);
+    try {
+      const recencyLabel =
+        supportsRecencyFilter && recencyFilter === 'TODAY'
+          ? 'Today Fresh Signals'
+          : supportsRecencyFilter && recencyFilter === 'THIS_WEEK'
+          ? 'This Week Trending'
+          : activeStrategy === 'LONG_TERM_BREAKOUT' || activeStrategy === 'SERIAL_HIGH'
+          ? 'Trending Newest First (Today & This Week)'
+          : 'Top Quant Ranked Leaders';
+
+      const subtitleParts = [
+        selectedSector !== 'ALL' ? selectedSector : 'All Sectors',
+        recencyLabel,
+        `${filteredStocks.length} qualifying setups`,
+      ];
+
+      const dateSlug = new Date().toISOString().slice(0, 10);
+      const strategySlug = activeStrategy.toLowerCase().replace(/_/g, '-');
+
+      const img = await renderTop5ScreenerJpeg({
+        title: activeStrategyMeta.top5Title,
+        subtitle: subtitleParts.join('  ·  '),
+        strategy: activeStrategy,
+        stocks: top5Stocks,
+        filename: `prexios-top5-${strategySlug}-${dateSlug}.jpg`,
+      });
+      setShareImage(img);
+    } catch {
+      triggerToast('Could not generate JPEG');
+    } finally {
+      setExportingJpeg(false);
+    }
+  };
+
+  const handleShareSingleStockJpeg = async (stock: ScreenerStockItem) => {
+    if (exportingJpeg) return;
+    setExportingJpeg(true);
+    try {
+      const dateSlug = new Date().toISOString().slice(0, 10);
+      const img = await renderSingleStockJpeg({
+        stock,
+        strategy: activeStrategy,
+        strategyLabel: activeStrategyMeta.label,
+        filename: `prexios-${stock.symbol.toLowerCase()}-${dateSlug}.jpg`,
+      });
+      setShareImage(img);
+    } catch {
+      triggerToast('Could not generate JPEG');
+    } finally {
+      setExportingJpeg(false);
+    }
   };
 
   return (
     <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col gap-4 relative">
-      {/* Subtle Copy Toast */}
+      {/* Subtle Toast */}
       {copyToast && (
         <div className="fixed bottom-5 right-5 z-50 bg-[#f4f4f5] text-[#09090b] px-3.5 py-2 text-xs font-semibold flex items-center gap-2 shadow-xl">
           <Check className="w-3.5 h-3.5" />
@@ -341,7 +452,10 @@ export const QuantScreenerView: React.FC = () => {
             return (
               <button
                 key={strat.id}
-                onClick={() => setActiveStrategy(strat.id)}
+                onClick={() => {
+                  setActiveStrategy(strat.id);
+                  setRecencyFilter('ALL');
+                }}
                 className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-2 ${
                   isActive
                     ? 'bg-[#27272a] text-white'
@@ -369,12 +483,12 @@ export const QuantScreenerView: React.FC = () => {
           </button>
 
           <button
-            onClick={handleCopyTop5}
-            disabled={filteredStocks.length === 0}
-            className="px-2.5 py-1.5 text-xs font-medium border border-[#232329] text-[#a1a1aa] hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+            onClick={handleShareTop5Jpeg}
+            disabled={top5Stocks.length === 0 || exportingJpeg}
+            className="px-3 py-1.5 text-xs font-semibold bg-[#f59e0b] hover:bg-[#fbbf24] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
           >
-            <Copy className="w-3.5 h-3.5" />
-            <span>Copy Top 5</span>
+            <Share2 className="w-3.5 h-3.5" />
+            <span>{exportingJpeg ? 'Rendering...' : 'Share Top 5 JPEG'}</span>
           </button>
         </div>
       </div>
@@ -402,7 +516,7 @@ export const QuantScreenerView: React.FC = () => {
         </div>
       )}
 
-      {/* 3. SINGLE-LINE SECTOR FILTER STRIP + SEARCH */}
+      {/* 3. SINGLE-LINE SECTOR FILTER STRIP + RECENCY FILTER + SEARCH */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-1 min-w-0">
           <button
@@ -437,19 +551,141 @@ export const QuantScreenerView: React.FC = () => {
             })}
         </div>
 
-        <div className="flex items-center bg-[#111114] border border-[#232329] focus-within:border-[#3f3f46] px-2.5 h-7 shrink-0">
-          <Search className="w-3.5 h-3.5 text-[#71717a] mr-1.5" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter symbol..."
-            className="bg-transparent text-xs text-white placeholder-[#52525b] focus:outline-none w-32 sm:w-40"
-          />
+        <div className="flex items-center gap-2 shrink-0">
+          {supportsRecencyFilter && (
+            <div className="flex items-center bg-[#111114] border border-[#232329] p-0.5 text-[11px]">
+              <button
+                onClick={() => setRecencyFilter('ALL')}
+                className={`px-2 py-1 transition-colors cursor-pointer ${
+                  recencyFilter === 'ALL'
+                    ? 'bg-[#27272a] text-white font-medium'
+                    : 'text-[#71717a] hover:text-white'
+                }`}
+              >
+                Newest
+              </button>
+              <button
+                onClick={() => setRecencyFilter('TODAY')}
+                className={`px-2 py-1 transition-colors cursor-pointer ${
+                  recencyFilter === 'TODAY'
+                    ? 'bg-[#27272a] text-[#22c55e] font-medium'
+                    : 'text-[#71717a] hover:text-white'
+                }`}
+              >
+                Today ({recencyCounts.today})
+              </button>
+              <button
+                onClick={() => setRecencyFilter('THIS_WEEK')}
+                className={`px-2 py-1 transition-colors cursor-pointer ${
+                  recencyFilter === 'THIS_WEEK'
+                    ? 'bg-[#27272a] text-[#f59e0b] font-medium'
+                    : 'text-[#71717a] hover:text-white'
+                }`}
+              >
+                This Week ({recencyCounts.thisWeek})
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center bg-[#111114] border border-[#232329] focus-within:border-[#3f3f46] px-2.5 h-7">
+            <Search className="w-3.5 h-3.5 text-[#71717a] mr-1.5" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter symbol..."
+              className="bg-transparent text-xs text-white placeholder-[#52525b] focus:outline-none w-28 sm:w-36"
+            />
+          </div>
         </div>
       </div>
 
-      {/* 4. MAIN INSTITUTIONAL DATA TABLE */}
+      {/* 4. TOP 5 TRENDING SPOTLIGHT BOX WITH TOP SHARE BUTTON */}
+      {top5Stocks.length > 0 && (
+        <section className="bg-[#111114] border border-[#1f1f24] overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-[#1f1f24] flex flex-wrap items-center justify-between gap-2 bg-[#0e0e11]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-1.5 h-1.5 bg-[#f59e0b] shrink-0" />
+              <h2 className="text-[13px] font-semibold text-white tracking-tight truncate">
+                {activeStrategyMeta.top5Title}
+              </h2>
+              <span className="text-[11px] text-[#71717a] hidden sm:inline">
+                · {supportsRecencyFilter ? 'Trending Newest First (Today & This Week)' : 'Top Ranked'}
+                {selectedSector !== 'ALL' ? ` · ${selectedSector}` : ''}
+              </span>
+            </div>
+
+            <button
+              onClick={handleShareTop5Jpeg}
+              disabled={exportingJpeg}
+              className="px-2.5 py-1 text-xs font-medium border border-[#27272a] bg-[#16161b] hover:border-[#f59e0b] hover:text-[#f59e0b] text-[#e4e4e7] transition-colors cursor-pointer flex items-center gap-1.5"
+              title="Export Top 5 box as high-quality JPEG photo"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Share JPEG</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#1c1c22]">
+            {top5Stocks.map((stock, idx) => {
+              const score = getScoreForStrategy(stock, activeStrategy);
+              const age = formatBreakoutAge(stock, activeStrategy);
+              return (
+                <div
+                  key={stock.symbol}
+                  onClick={() => setShareStock(stock)}
+                  className="p-3.5 hover:bg-[#16161b] transition-colors cursor-pointer flex flex-col justify-between gap-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[11px] text-[#71717a]">0{idx + 1}</span>
+                        <span className="text-xs font-semibold text-white truncate">{stock.symbol}</span>
+                      </div>
+                      <div className="text-[11px] text-[#71717a] truncate mt-0.5">{stock.sector}</div>
+                    </div>
+                    <span
+                      className="font-mono text-[10px] font-semibold shrink-0"
+                      style={{ color: age.color }}
+                    >
+                      {age.label === 'TODAY'
+                        ? 'Today'
+                        : age.label.includes('WEEK')
+                        ? age.label.replace(' · WEEK', '')
+                        : age.label}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between font-mono">
+                    <span className="text-sm font-semibold text-white">
+                      ₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span
+                      className={`text-xs font-medium ${
+                        stock.changePercent >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'
+                      }`}
+                    >
+                      {stock.changePercent >= 0 ? '+' : ''}
+                      {stock.changePercent.toFixed(2)}%
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 border-t border-[#1a1a20] text-[11px] font-mono text-[#71717a]">
+                    <MiniSparkline
+                      values={stock.sparkline}
+                      positive={stock.return1M >= 0}
+                      pivot={stock.pivotLevel}
+                    />
+                    <span className="text-[#e4e4e7] font-semibold">{score}/100</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 5. MAIN INSTITUTIONAL DATA TABLE */}
       <div className="bg-[#111114] border border-[#1f1f24] overflow-hidden">
         {error && (
           <div className="px-4 py-3 text-xs text-[#ef4444] border-b border-[#1f1f24] flex items-center justify-between">
@@ -464,11 +700,14 @@ export const QuantScreenerView: React.FC = () => {
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[820px]">
+          <table className="w-full text-left border-collapse min-w-[880px]">
             <thead className="bg-[#111114] border-b border-[#1f1f24] text-[11px] text-[#71717a] font-medium">
               <tr>
                 <th className="py-2.5 px-4 font-medium">Symbol</th>
                 <th className="py-2.5 px-3 font-medium">Sector</th>
+                {supportsRecencyFilter && (
+                  <th className="py-2.5 px-3 font-medium">Timing</th>
+                )}
                 <th className="py-2.5 px-3 text-right font-medium">Price</th>
                 <th className="py-2.5 px-3 text-right font-medium">1D</th>
                 <th className="py-2.5 px-3 text-right font-medium">3M</th>
@@ -500,20 +739,20 @@ export const QuantScreenerView: React.FC = () => {
 
                 <th className="py-2.5 px-3 text-center font-medium">30D</th>
                 <th className="py-2.5 px-3 text-right font-medium">Score</th>
-                <th className="py-2.5 px-4 text-right font-medium w-16"></th>
+                <th className="py-2.5 px-4 text-right font-medium w-16">Share</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-[#1a1a1f] text-xs">
               {loading && !data ? (
                 <tr>
-                  <td colSpan={10} className="py-16 text-center text-[#71717a]">
+                  <td colSpan={supportsRecencyFilter ? 11 : 10} className="py-16 text-center text-[#71717a]">
                     Scanning NSE equities...
                   </td>
                 </tr>
               ) : filteredStocks.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-[#71717a]">
+                  <td colSpan={supportsRecencyFilter ? 11 : 10} className="py-12 text-center text-[#71717a]">
                     No stocks match the current filter.
                   </td>
                 </tr>
@@ -522,6 +761,7 @@ export const QuantScreenerView: React.FC = () => {
                   const score = getScoreForStrategy(stock, activeStrategy);
                   const scoreColor =
                     score >= 78 ? 'text-[#22c55e]' : score >= 62 ? 'text-[#f59e0b]' : 'text-[#d4d4d8]';
+                  const age = formatBreakoutAge(stock, activeStrategy);
 
                   return (
                     <tr
@@ -531,12 +771,18 @@ export const QuantScreenerView: React.FC = () => {
                     >
                       <td className="py-2.5 px-4">
                         <div className="font-semibold text-white">{stock.symbol}</div>
-                        <div className="text-[11px] text-[#71717a] truncate max-w-[200px]">
+                        <div className="text-[11px] text-[#71717a] truncate max-w-[190px]">
                           {stock.name}
                         </div>
                       </td>
 
                       <td className="py-2.5 px-3 text-[#a1a1aa]">{stock.sector}</td>
+
+                      {supportsRecencyFilter && (
+                        <td className="py-2.5 px-3 font-mono text-[11px] font-medium whitespace-nowrap">
+                          <span style={{ color: age.color }}>{age.label}</span>
+                        </td>
+                      )}
 
                       <td className="py-2.5 px-3 text-right font-mono text-[#f4f4f5]">
                         ₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -638,10 +884,10 @@ export const QuantScreenerView: React.FC = () => {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            setShareStock(stock);
+                            handleShareSingleStockJpeg(stock);
                           }}
-                          className="p-1.5 text-[#71717a] hover:text-white transition-colors cursor-pointer"
-                          title="Share stock summary"
+                          className="p-1.5 text-[#71717a] hover:text-[#f59e0b] transition-colors cursor-pointer"
+                          title={`Share ${stock.symbol} JPEG photo`}
                         >
                           <Share2 className="w-3.5 h-3.5" />
                         </button>
@@ -655,7 +901,7 @@ export const QuantScreenerView: React.FC = () => {
         </div>
       </div>
 
-      {/* 5. SHAREABLE RESEARCH BRIEF MODAL */}
+      {/* 6. SINGLE STOCK RESEARCH BRIEF MODAL (WITH SHARE JPEG PHOTO BUTTON) */}
       {shareStock && (
         <div
           className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
@@ -673,7 +919,8 @@ export const QuantScreenerView: React.FC = () => {
                   <span className="text-[#a1a1aa] font-normal truncate">{shareStock.name}</span>
                 </div>
                 <div className="text-xs text-[#71717a] mt-0.5">
-                  {shareStock.sector} · Score {getScoreForStrategy(shareStock, activeStrategy)}/100
+                  {shareStock.sector} · Score {getScoreForStrategy(shareStock, activeStrategy)}/100 ·{' '}
+                  {formatBreakoutAge(shareStock, activeStrategy).label}
                 </div>
               </div>
               <button
@@ -777,15 +1024,26 @@ export const QuantScreenerView: React.FC = () => {
                     `${shareStock.symbol} brief copied`
                   )
                 }
-                className="px-4 py-1.5 bg-[#f59e0b] hover:bg-[#fbbf24] text-black text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 border border-[#27272a] bg-[#09090b] hover:border-[#3f3f46] text-[#d4d4d8] hover:text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 <Copy className="w-3.5 h-3.5" />
-                <span>Copy Brief</span>
+                <span>Copy Text</span>
+              </button>
+              <button
+                onClick={() => handleShareSingleStockJpeg(shareStock)}
+                disabled={exportingJpeg}
+                className="px-4 py-1.5 bg-[#f59e0b] hover:bg-[#fbbf24] text-black text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+              >
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>Share JPEG</span>
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* 7. HIGH-QUALITY JPEG PHOTO SHARE PREVIEW MODAL */}
+      <ShareImageModal image={shareImage} onClose={() => setShareImage(null)} />
     </div>
   );
 };

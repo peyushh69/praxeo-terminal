@@ -25,8 +25,11 @@ import {
   Zap,
   Calendar,
   History,
+  Share2,
 } from 'lucide-react';
 import type { RRGResponse, RRGSectorItem, RRGQuadrant } from '../types';
+import { renderSvgChartJpeg, type GeneratedShareImage } from '../utils/shareImage';
+import { ShareImageModal } from './ShareImageModal';
 
 export type RRGTimeframeOption = 'daily' | '1w' | '1m' | '3m' | '6m' | '1y' | '3y' | '5y';
 
@@ -137,7 +140,10 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
 
   // Chart Container Dimensions
   const containerRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const [dimensions, setDimensions] = useState<{ width: number; height: number }>({ width: 700, height: 520 });
+  const [shareImage, setShareImage] = useState<GeneratedShareImage | null>(null);
+  const [exportingJpeg, setExportingJpeg] = useState<boolean>(false);
 
   // Tooltip State
   const [hoveredSector, setHoveredSector] = useState<RRGSectorItem | null>(null);
@@ -742,6 +748,40 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
                 CLEAR FOCUS
               </button>
             )}
+
+            {/* High-Quality JPEG Photo Share */}
+            <button
+              onClick={async () => {
+                if (!svgRef.current || !data || exportingJpeg) return;
+                setExportingJpeg(true);
+                try {
+                  const dateSlug = new Date().toISOString().slice(0, 10);
+                  const bmName = data.benchmark?.name || 'NIFTY 50';
+                  const tfLabel = timeframe === 'daily' ? 'Daily (1D)' : activeHistoricalOption.label;
+                  const img = await renderSvgChartJpeg({
+                    svgElement: svgRef.current,
+                    title: `Sector Rotation Matrix (RRG) · vs ${bmName}`,
+                    subtitle: `Timeframe: ${tfLabel} · ${trailLength}-Period Trail · Leading (${data.quadrantCounts.leading}) · Improving (${data.quadrantCounts.improving}) · Weakening (${data.quadrantCounts.weakening}) · Lagging (${data.quadrantCounts.lagging})`,
+                    legendItems: [
+                      { label: 'Leading', color: '#bef264' },
+                      { label: 'Improving', color: '#38bdf8' },
+                      { label: 'Weakening', color: '#fbbf24' },
+                      { label: 'Lagging', color: '#f87171' },
+                    ],
+                    filename: `prexios-rrg-${timeframe}-${dateSlug}.jpg`,
+                  });
+                  setShareImage(img);
+                } finally {
+                  setExportingJpeg(false);
+                }
+              }}
+              disabled={!data || exportingJpeg}
+              className="px-2.5 py-1 text-xs font-semibold bg-[#f59e0b] hover:bg-[#fbbf24] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+              title="Share RRG Chart as high-quality JPEG photo"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Share JPEG</span>
+            </button>
           </div>
 
         </div>
@@ -758,6 +798,7 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
             </div>
           ) : (
             <svg
+              ref={svgRef}
               width={dimensions.width}
               height={dimensions.height}
               className="overflow-visible select-none"
@@ -1370,6 +1411,7 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
         </div>
       </div>
 
+      <ShareImageModal image={shareImage} onClose={() => setShareImage(null)} />
     </div>
   );
 };
