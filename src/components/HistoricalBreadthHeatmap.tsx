@@ -182,7 +182,7 @@ export const HistoricalBreadthHeatmap: React.FC<HistoricalBreadthHeatmapProps> =
                   timeframe,
                   rows: filteredSeries,
                   includeEma9: columnMode === 'WITH_9',
-                  filename: `prexios-breadth-matrix-${indexName.toLowerCase().replace(/\s+/g, '-')}-${dateSlug}.jpg`,
+                  filename: `atthemoney-breadth-matrix-${indexName.toLowerCase().replace(/\s+/g, '-')}-${dateSlug}.jpg`,
                 });
                 setShareImage(img);
               } finally {
@@ -190,7 +190,7 @@ export const HistoricalBreadthHeatmap: React.FC<HistoricalBreadthHeatmapProps> =
               }
             }}
             disabled={filteredSeries.length === 0 || exportingJpeg}
-            className="px-2.5 py-1 text-[11px] font-medium border border-[#27272a] bg-[#09090b] text-[#d4d4d8] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+            className="px-2.5 py-1 text-[11px] font-medium border border-[#27272a] bg-[#09090b] text-[#d4d4d8] hover:text-[#ff3b00] hover:border-[#ff3b00]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
             title="Share Breadth Matrix as high-quality JPEG"
           >
             <Share2 className="w-3 h-3" />

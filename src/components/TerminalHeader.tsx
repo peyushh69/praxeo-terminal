@@ -47,15 +47,14 @@ export const TerminalHeader: React.FC<TerminalHeaderProps> = ({
 
   return (
     <header className="h-12 bg-[#09090b] border-b border-[#1f1f24] px-4 sm:px-6 flex items-center justify-between gap-4 select-none shrink-0 z-30">
-      {/* Left: Brand & Clean Editorial Navigation */}
-      <div className="flex items-center gap-6 sm:gap-8 min-w-0 h-full">
+      {/* Left: Bloomberg-Style Wordmark & Clean Editorial Navigation */}
+      <div className="flex items-center gap-6 sm:gap-9 min-w-0 h-full">
         <button
           onClick={() => onTabChange('HUB')}
-          className="flex items-center gap-2 cursor-pointer shrink-0 focus:outline-none"
+          className="flex items-center cursor-pointer shrink-0 focus:outline-none group"
         >
-          <span className="w-1.5 h-4 bg-[#f59e0b]" />
-          <span className="text-white font-semibold text-sm tracking-[0.16em] uppercase">
-            PREXIOS
+          <span className="font-bloomberg-wordmark text-white text-[20px] sm:text-[22px] group-hover:text-[#f4f4f5] transition-colors">
+            AtTheMoney
           </span>
         </button>
 
@@ -68,13 +67,13 @@ export const TerminalHeader: React.FC<TerminalHeaderProps> = ({
                 onClick={() => onTabChange(tab.id)}
                 className={`relative h-full px-2.5 sm:px-3 text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center ${
                   isActive
-                    ? 'text-white'
+                    ? 'text-white font-semibold'
                     : 'text-[#8e8e98] hover:text-[#e4e4e7]'
                 }`}
               >
                 <span>{tab.label}</span>
                 {isActive && (
-                  <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#f59e0b]" />
+                  <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-[#ff3b00]" />
                 )}
               </button>
             );
@@ -92,7 +91,7 @@ export const TerminalHeader: React.FC<TerminalHeaderProps> = ({
           title="Refresh market data"
           className="p-1.5 text-[#71717a] hover:text-white transition-colors cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#f59e0b]' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#ff3b00]' : ''}`} />
         </button>
       </div>
     </header>

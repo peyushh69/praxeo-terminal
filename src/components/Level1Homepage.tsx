@@ -137,7 +137,7 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
         subtitle,
         mode,
         stocks,
-        filename: `prexios-${mode.toLowerCase()}-${dateSlug}.jpg`,
+        filename: `atthemoney-${mode.toLowerCase()}-${dateSlug}.jpg`,
       });
       setShareImage(img);
     } finally {
@@ -161,7 +161,7 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
             <button
               onClick={() => handleShareMovers('GAINERS')}
               disabled={topGainers.length === 0 || exportingJpeg}
-              className="px-2 py-1 text-[11px] font-medium border border-[#232329] bg-[#09090b] text-[#a1a1aa] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+              className="px-2 py-1 text-[11px] font-medium border border-[#232329] bg-[#09090b] text-[#a1a1aa] hover:text-[#ff3b00] hover:border-[#ff3b00]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
               title="Share Top Gainers as JPEG"
             >
               <Share2 className="w-3 h-3" />
@@ -249,7 +249,7 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
             <button
               onClick={() => handleShareMovers('DECLINERS')}
               disabled={topLosers.length === 0 || exportingJpeg}
-              className="px-2 py-1 text-[11px] font-medium border border-[#232329] bg-[#09090b] text-[#a1a1aa] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+              className="px-2 py-1 text-[11px] font-medium border border-[#232329] bg-[#09090b] text-[#a1a1aa] hover:text-[#ff3b00] hover:border-[#ff3b00]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
               title="Share Top Decliners as JPEG"
             >
               <Share2 className="w-3 h-3" />
@@ -384,7 +384,7 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
             <button
               onClick={() => handleShareMovers('PENNY')}
               disabled={filteredPennyStocks.length === 0 || exportingJpeg}
-              className="px-2.5 py-1 text-xs font-medium border border-[#232329] bg-[#09090b] text-[#a1a1aa] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+              className="px-2.5 py-1 text-xs font-medium border border-[#232329] bg-[#09090b] text-[#a1a1aa] hover:text-[#ff3b00] hover:border-[#ff3b00]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
               title="Share Penny Stocks box as JPEG"
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -435,7 +435,7 @@ export const Level1Homepage: React.FC<Level1HomepageProps> = () => {
                         </div>
                       </td>
                       <td className="py-2.5 px-3 text-[#a1a1aa]">{stock.sector}</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-medium text-[#f59e0b]">
+                      <td className="py-2.5 px-3 text-right font-mono font-medium text-[#ff3b00]">
                         ₹{stock.price.toFixed(2)}
                       </td>
                       <td

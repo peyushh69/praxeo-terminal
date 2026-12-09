@@ -28,7 +28,7 @@ export const BreadthExplainer: React.FC = () => {
           </div>
           <div>
             <div className="text-[9px] tracking-widest uppercase font-pixel text-white">
-              PRAXIS PROTOCOL // QUANTITATIVE INDICATOR SUITE
+              AtTheMoney · Indicator Guide
             </div>
             <h3 className="font-pixel text-sm sm:text-base text-white mt-1">
               NIFTY 50 TECHNICAL SUITE &amp; MARKET BREADTH RULES

@@ -177,7 +177,7 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
     }
 
     // Instant local memory check for instant zero-latency switch
-    const nextCacheKey = `praxeo_rrg_${benchmark}_${newTf}_${nextTrail}`;
+    const nextCacheKey = `atthemoney_rrg_${benchmark}_${newTf}_${nextTrail}`;
     const cachedData = memoryCacheRef.current.get(nextCacheKey);
     if (cachedData && cachedData.sectors?.length > 0) {
       setData(cachedData);
@@ -213,7 +213,7 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
       if (tf === timeframe) continue;
       const match = HISTORICAL_TIMEFRAME_OPTIONS.find(opt => opt.id === tf);
       const trail = tf === 'daily' ? 8 : (match ? match.defaultTrail : 8);
-      const key = `praxeo_rrg_${benchmark}_${tf}_${trail}`;
+      const key = `atthemoney_rrg_${benchmark}_${tf}_${trail}`;
       if (!memoryCacheRef.current.has(key)) {
         try {
           const res = await axios.get(`/api/rrg?benchmark=${encodeURIComponent(benchmark)}&timeframe=${tf}&trail=${trail}`, { timeout: 15000 });
@@ -232,7 +232,7 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
 
   // Fetch RRG data with retry
   const fetchRRGData = async (force = false, retryCount = 2) => {
-    const cacheKey = `praxeo_rrg_${benchmark}_${timeframe}_${trailLength}`;
+    const cacheKey = `atthemoney_rrg_${benchmark}_${timeframe}_${trailLength}`;
 
     // 1. Instant check in memory cache
     const memCached = memoryCacheRef.current.get(cacheKey);
@@ -464,7 +464,7 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
       case 'Leading':
         return '#bef264'; // Lime green
       case 'Weakening':
-        return '#fbbf24'; // Amber yellow
+        return '#ff3b00'; // Dark Orange
       case 'Lagging':
         return '#f87171'; // Rose red
       case 'Improving':
@@ -477,7 +477,7 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
       case 'Leading':
         return 'bg-emerald-950/80 text-emerald-400 border-emerald-700/60';
       case 'Weakening':
-        return 'bg-amber-950/80 text-amber-400 border-amber-700/60';
+        return 'bg-[#ff3b00]/15 text-[#ff3b00] border-[#ff3b00]/50';
       case 'Lagging':
         return 'bg-rose-950/80 text-rose-400 border-rose-700/60';
       case 'Improving':
@@ -510,12 +510,12 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
           onClick={() => setSelectedQuadrant(selectedQuadrant === 'Weakening' ? 'ALL' : 'Weakening')}
           className={`p-3.5 border transition-colors cursor-pointer ${
             selectedQuadrant === 'Weakening'
-              ? 'bg-[#16161b] border-[#f59e0b]'
+              ? 'bg-[#16161b] border-[#ff3b00]'
               : 'bg-[#111114] border-[#1f1f24] hover:border-[#2e2e36]'
           }`}
         >
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-[#f59e0b]">Weakening</span>
+            <span className="font-medium text-[#ff3b00]">Weakening</span>
             <span className="font-mono text-white font-semibold">{data?.quadrantCounts.weakening || 0}</span>
           </div>
           <div className="text-[11px] text-[#71717a] mt-1.5 truncate">
@@ -765,10 +765,10 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
                     legendItems: [
                       { label: 'Leading', color: '#bef264' },
                       { label: 'Improving', color: '#38bdf8' },
-                      { label: 'Weakening', color: '#fbbf24' },
+                      { label: 'Weakening', color: '#ff3b00' },
                       { label: 'Lagging', color: '#f87171' },
                     ],
-                    filename: `prexios-rrg-${timeframe}-${dateSlug}.jpg`,
+                    filename: `atthemoney-rrg-${timeframe}-${dateSlug}.jpg`,
                   });
                   setShareImage(img);
                 } finally {
@@ -776,7 +776,7 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
                 }
               }}
               disabled={!data || exportingJpeg}
-              className="px-2.5 py-1 text-xs font-semibold bg-[#f59e0b] hover:bg-[#fbbf24] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+              className="px-2.5 py-1 text-xs font-semibold bg-[#ff3b00] hover:bg-[#ff521a] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
               title="Share RRG Chart as high-quality JPEG photo"
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -819,8 +819,8 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
                   <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.01" />
                 </radialGradient>
                 <radialGradient id="grad-weakening" cx="100%" cy="100%" r="90%">
-                  <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.12" />
-                  <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="#ff3b00" stopOpacity="0.12" />
+                  <stop offset="100%" stopColor="#ff3b00" stopOpacity="0.01" />
                 </radialGradient>
 
                 {/* Glow Filter */}
@@ -877,7 +877,7 @@ export const RRGView: React.FC<RRGViewProps> = ({ onBackHome, onNavigateBreadth 
                 width={chartWidth - (centerX - padding.left)}
                 height={chartHeight - (centerY - padding.top)}
                 fill="url(#grad-weakening)"
-                stroke="#f59e0b"
+                stroke="#ff3b00"
                 strokeWidth="0.5"
                 strokeDasharray="3 3"
                 opacity="0.6"

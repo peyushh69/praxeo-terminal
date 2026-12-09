@@ -137,7 +137,7 @@ export const ShareImageModal: React.FC<ShareImageModalProps> = ({ image, onClose
 
             <button
               onClick={handleNativeShare}
-              className="px-4 py-1.5 text-xs font-semibold bg-[#f59e0b] hover:bg-[#fbbf24] text-black transition-colors cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-1.5 text-xs font-semibold bg-[#ff3b00] hover:bg-[#ff521a] text-black transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>Share Photo</span>

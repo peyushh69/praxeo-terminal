@@ -102,7 +102,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onSelectModule }) => {
           <span className="hidden sm:inline text-slate-600">|</span>
           <span className="hidden sm:inline text-slate-400">FEED: NSE_REALTIME_DAILY</span>
           <span className="hidden md:inline text-slate-600">|</span>
-          <span className="hidden md:inline text-white">ENGINE: PRAXIS QUANT v3.4</span>
+          <span className="hidden md:inline text-white">AtTheMoney</span>
         </div>
         <div className="flex items-center gap-3 text-slate-400">
           <span className="flex items-center gap-1">
@@ -125,7 +125,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onSelectModule }) => {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
-                  PRAXIS QUANT SUITE
+                  AtTheMoney
                   <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-neutral-800/20 text-white border border-white/20">
                     TERMINAL HUB
                   </span>
@@ -437,7 +437,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onSelectModule }) => {
       <footer className="border-t border-[#18181f] bg-[#000000] py-6 px-4 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between max-w-7xl mx-auto w-full gap-3">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-neutral-800"></span>
-          <span className="font-bold text-slate-400">PRAXIS QUANT TERMINAL</span>
+          <span className="font-bold text-slate-400">AtTheMoney</span>
           <span>• Multi-Indicator Breadth & Technical Analysis Engine</span>
         </div>
         <div>

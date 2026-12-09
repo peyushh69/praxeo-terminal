@@ -156,15 +156,15 @@ export const MinimalHeader: React.FC<MinimalHeaderProps> = ({
       <header className="border-b border-[#14141d] bg-[#000000] px-3 sm:px-6 py-2.5">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           
-          {/* Left Side: Brand Logo 'Prexios' (Clean brand name with no extra sub-text) */}
+          {/* Left Side: Brand Logo 'AtTheMoney' */}
           <button
             onClick={onNavigateHome}
             id="btn-brand-home"
             className="flex items-center gap-2 text-left cursor-pointer group focus:outline-none"
-            title="Prexios - Home"
+            title="AtTheMoney - Home"
           >
-            <span className="font-pixel text-white text-lg sm:text-xl tracking-wider group-hover:text-white transition-colors">
-              Prexios
+            <span className="font-semibold text-white text-lg sm:text-xl tracking-tight group-hover:text-white transition-colors">
+              AtTheMoney
             </span>
           </button>
 

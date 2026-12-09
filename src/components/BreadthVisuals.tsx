@@ -109,7 +109,7 @@ export const BreadthVisuals: React.FC<BreadthVisualsProps> = ({ data, onSelectSe
           </div>
           <div>
             <div className="text-[9px] tracking-widest uppercase font-pixel text-white">
-              PRAXIS // QUANT TELEMETRY
+              AtTheMoney
             </div>
             <h2 className="font-pixel text-sm sm:text-base text-white mt-1">
               BREADTH RADAR &amp; MULTI-INDICATOR SUITE

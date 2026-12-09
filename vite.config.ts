@@ -14,9 +14,9 @@ export default defineConfig(() => {
         includeAssets: ['apple-touch-icon.png', 'icon.svg'],
         manifest: {
           id: '/',
-          name: 'Praxeo Terminal',
-          short_name: 'Praxeo',
-          description: 'Institutional Market Breadth & Live Indian Financial Wire Terminal.',
+          name: 'AtTheMoney',
+          short_name: 'AtTheMoney',
+          description: 'Indian equity markets dashboard, quantitative breakout screeners, market breadth, sector rotation, and financial news.',
           theme_color: '#05050a',
           background_color: '#05050a',
           display: 'standalone',

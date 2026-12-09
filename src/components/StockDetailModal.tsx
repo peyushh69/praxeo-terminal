@@ -119,8 +119,8 @@ export const StockDetailModal: React.FC<StockDetailModalProps> = ({ stock, onClo
         {/* Stock Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#1c2436]">
           <div>
-            <div className="text-[9px] tracking-widest uppercase font-pixel text-white">
-              PRAXIS // QUANT TELEMETRY &bull; {stock.sector}
+            <div className="text-[11px] tracking-wide font-mono text-[#71717a]">
+              AtTheMoney &bull; {stock.sector}
             </div>
             <div className="flex items-center gap-2.5 flex-wrap mt-1">
               <h3 className="text-2xl sm:text-3xl font-pixel text-white">
@@ -327,7 +327,7 @@ export const StockDetailModal: React.FC<StockDetailModalProps> = ({ stock, onClo
                         svgElement: svg,
                         title: `${stock.symbol} · ${tabName}`,
                         subtitle: `${stock.name} (${stock.sector})  ·  ₹${stock.currentPrice.toFixed(2)} (${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%)  ·  Score ${stock.bullishScore}/5`,
-                        filename: `prexios-${stock.symbol.toLowerCase()}-${activeChartTab}-${dateSlug}.jpg`,
+                        filename: `atthemoney-${stock.symbol.toLowerCase()}-${activeChartTab}-${dateSlug}.jpg`,
                       });
                       setShareImage(img);
                     } finally {
@@ -335,7 +335,7 @@ export const StockDetailModal: React.FC<StockDetailModalProps> = ({ stock, onClo
                     }
                   }}
                   disabled={exportingJpeg}
-                  className="px-2.5 py-1.5 text-xs font-semibold bg-[#f59e0b] hover:bg-[#fbbf24] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+                  className="px-2.5 py-1.5 text-xs font-semibold bg-[#ff3b00] hover:bg-[#ff521a] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
                   title={`Share ${stock.symbol} chart as high-quality JPEG`}
                 >
                   <Share2 className="w-3.5 h-3.5" />
@@ -430,7 +430,7 @@ export const StockDetailModal: React.FC<StockDetailModalProps> = ({ stock, onClo
                       }}
                     />
                     <ReferenceLine y={70} stroke="#ef4444" strokeDasharray="3 3" label={{ value: 'Overbought (70)', fill: '#ef4444', fontSize: 9 }} />
-                    <ReferenceLine y={50} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'Centerline (50)', fill: '#f59e0b', fontSize: 9 }} />
+                    <ReferenceLine y={50} stroke="#ff3b00" strokeDasharray="3 3" label={{ value: 'Centerline (50)', fill: '#ff3b00', fontSize: 9 }} />
                     <ReferenceLine y={30} stroke="#10b981" strokeDasharray="3 3" label={{ value: 'Oversold (30)', fill: '#10b981', fontSize: 9 }} />
                     <Line type="monotone" dataKey="rsi14" name="RSI (14)" stroke="#ec4899" strokeWidth={2} dot={false} />
                   </LineChart>
@@ -483,7 +483,7 @@ export const StockDetailModal: React.FC<StockDetailModalProps> = ({ stock, onClo
                       }}
                     />
                     <ReferenceLine y={0} stroke="#64748b" />
-                    <Bar dataKey="macdHist" name="MACD Histogram" fill="#f59e0b" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="macdHist" name="MACD Histogram" fill="#ff3b00" radius={[2, 2, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

@@ -120,7 +120,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div className="flex items-baseline gap-2">
             <span className="font-pixel text-xl sm:text-2xl text-white tracking-tight drop-shadow-[2px_2px_0px_rgba(0,0,0,1)] hover:text-[#d9f99d] transition-colors">
-              praxis
+              AtTheMoney
             </span>
             <span className="font-pixel text-[9px] text-white tracking-widest hidden sm:inline">
               // BREADTH MATRIX

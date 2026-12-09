@@ -161,7 +161,7 @@ export const TerminalNewsReaderView: React.FC<TerminalNewsReaderViewProps> = ({ 
 
   // Copy share link
   const handleShare = () => {
-    const text = `${currentArticle.title} - Read on Praxeo Terminal Wire [ID: ${currentArticle.articleId || currentArticle.id}]`;
+    const text = `${currentArticle.title} - Read on AtTheMoney Wire`;
     navigator.clipboard?.writeText(text);
     setCopiedNotification('DISPATCH LINK COPIED TO CLIPBOARD');
     setTimeout(() => setCopiedNotification(null), 3000);
@@ -247,12 +247,12 @@ export const TerminalNewsReaderView: React.FC<TerminalNewsReaderViewProps> = ({ 
                     onClick={() => setSelectedArticleId(art.id)}
                     className={`px-4 py-3 cursor-pointer transition-colors border-l-2 ${
                       isSelected
-                        ? 'bg-[#16161b] border-l-[#f59e0b]'
+                        ? 'bg-[#16161b] border-l-[#ff3b00]'
                         : 'hover:bg-[#121216] border-l-transparent'
                     }`}
                   >
                     <div className="flex items-center gap-2 text-[11px] text-[#71717a] font-mono mb-1">
-                      <span className={art.isFlash ? 'text-[#f59e0b] font-semibold' : ''}>
+                      <span className={art.isFlash ? 'text-[#ff3b00] font-semibold' : ''}>
                         {art.timeFormatted || art.timeAgo}
                       </span>
                       <span>·</span>
@@ -339,7 +339,7 @@ export const TerminalNewsReaderView: React.FC<TerminalNewsReaderViewProps> = ({ 
                 ))}
 
               {currentArticle.quote && (
-                <blockquote className="border-l-2 border-[#f59e0b] pl-4 py-1 my-4 text-[#e4e4e7] italic">
+                <blockquote className="border-l-2 border-[#ff3b00] pl-4 py-1 my-4 text-[#e4e4e7] italic">
                   {currentArticle.quote}
                 </blockquote>
               )}
@@ -350,7 +350,7 @@ export const TerminalNewsReaderView: React.FC<TerminalNewsReaderViewProps> = ({ 
                     href={currentArticle.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-[#f59e0b] hover:text-[#fbbf24] font-medium"
+                    className="inline-flex items-center gap-1.5 text-xs text-[#ff3b00] hover:text-[#ff521a] font-medium"
                   >
                     <span>Read full source</span>
                     <ExternalLink className="w-3.5 h-3.5" />

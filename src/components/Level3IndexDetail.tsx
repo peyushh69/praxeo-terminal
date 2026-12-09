@@ -111,7 +111,7 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
       label: 'EMA 200',
       category: '200D Macro',
       metric: data.summary.aboveEma200,
-      color: '#f59e0b', // Neon Amber
+      color: '#ff3b00', // Neon Amber
       description: 'Long-term structural baseline separating bull & bear markets.',
     },
   ];
@@ -194,7 +194,7 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
             <div className="h-1 w-full bg-[#1f1f24] overflow-hidden">
               <div
                 style={{ width: `${data.relativeStrength.score}%` }}
-                className={`h-full ${data.relativeStrength.score >= 50 ? 'bg-[#f59e0b]' : 'bg-[#52525b]'}`}
+                className={`h-full ${data.relativeStrength.score >= 50 ? 'bg-[#ff3b00]' : 'bg-[#52525b]'}`}
               />
             </div>
           </div>
@@ -432,9 +432,9 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
                             { label: 'EMA 20', color: '#ffffff' },
                             { label: 'EMA 50', color: '#ff8800' },
                             { label: 'EMA 100', color: '#c084fc' },
-                            { label: 'EMA 200', color: '#f59e0b' },
+                            { label: 'EMA 200', color: '#ff3b00' },
                           ],
-                          filename: `prexios-breadth-chart-${idxName.toLowerCase().replace(/\s+/g, '-')}-${dateSlug}.jpg`,
+                          filename: `atthemoney-breadth-chart-${idxName.toLowerCase().replace(/\s+/g, '-')}-${dateSlug}.jpg`,
                         });
                         setShareImage(img);
                       } finally {
@@ -442,7 +442,7 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
                       }
                     }}
                     disabled={chartData.length === 0 || exportingJpeg}
-                    className="px-2.5 py-1 text-[11px] font-medium border border-[#27272a] bg-[#09090b] text-[#d4d4d8] hover:text-[#f59e0b] hover:border-[#f59e0b]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+                    className="px-2.5 py-1 text-[11px] font-medium border border-[#27272a] bg-[#09090b] text-[#d4d4d8] hover:text-[#ff3b00] hover:border-[#ff3b00]/60 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
                     title="Share Breadth Trend Chart as high-quality JPEG"
                   >
                     <Share2 className="w-3 h-3" />
@@ -546,7 +546,7 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
                           type="monotone"
                           dataKey="aboveEma200Percent"
                           name="% > 200 EMA"
-                          stroke="#f59e0b"
+                          stroke="#ff3b00"
                           strokeWidth={1.5}
                           dot={false}
                         />
@@ -579,7 +579,7 @@ export const Level3IndexDetail: React.FC<Level3IndexDetailProps> = ({
                   <span>EMA 100</span>
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-sm bg-[#f59e0b]" />
+                  <span className="w-2 h-2 rounded-sm bg-[#ff3b00]" />
                   <span>EMA 200</span>
                 </span>
               </div>

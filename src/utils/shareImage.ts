@@ -27,8 +27,9 @@ export interface HomeMoverShareItem {
   volume: number;
 }
 
-const FONT_SANS = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-const FONT_MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+const FONT_DISPLAY = '"Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const FONT_SANS = '"IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const FONT_MONO = '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
 const COLORS = {
   bg: '#09090b',
@@ -39,7 +40,7 @@ const COLORS = {
   textPrimary: '#f4f4f5',
   textSecondary: '#a1a1aa',
   textMuted: '#71717a',
-  amber: '#f59e0b',
+  amber: '#ff3b00',
   green: '#22c55e',
   red: '#ef4444',
   sky: '#38bdf8',
@@ -162,30 +163,37 @@ function drawInstitutionalFrame(
   ctx.lineWidth = 1;
   ctx.strokeRect(0.5, 0.5, logicalW - 1, logicalH - 1);
 
-  // Top amber institutional accent stripe (3px)
+  // Top dark orange institutional accent stripe (4px)
   ctx.fillStyle = COLORS.amber;
   ctx.fillRect(0, 0, logicalW, 4);
 
-  // Brand header row
-  ctx.fillStyle = COLORS.amber;
-  ctx.fillRect(padX, 30, 8, 8);
-
-  ctx.font = `700 13px ${FONT_SANS}`;
-  ctx.fillStyle = COLORS.textPrimary;
+  // Brand header row — Bloomberg-style bold tight Neo-Grotesque wordmark
+  ctx.save();
+  if ('letterSpacing' in ctx) {
+    (ctx as any).letterSpacing = '-0.9px';
+  }
+  ctx.font = `800 22px ${FONT_DISPLAY}`;
+  ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'left';
-  ctx.fillText('PREXIOS', padX + 16, 39);
+  ctx.fillText('AtTheMoney', padX, 42);
+  ctx.restore();
 
   // Single timestamp at top right
   ctx.font = `500 12px ${FONT_MONO}`;
   ctx.fillStyle = COLORS.textMuted;
   ctx.textAlign = 'right';
-  ctx.fillText(metaRight || formatIstTimestamp(), logicalW - padX, 39);
+  ctx.fillText(metaRight || formatIstTimestamp(), logicalW - padX, 40);
 
   // Main title
+  ctx.save();
+  if ('letterSpacing' in ctx) {
+    (ctx as any).letterSpacing = '-0.6px';
+  }
   ctx.textAlign = 'left';
-  ctx.font = `700 28px ${FONT_SANS}`;
+  ctx.font = `800 28px ${FONT_DISPLAY}`;
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(truncateText(ctx, title, logicalW - padX * 2), padX, 82);
+  ctx.fillText(truncateText(ctx, title, logicalW - padX * 2), padX, 84);
+  ctx.restore();
 
   // Subtitle
   ctx.font = `400 13px ${FONT_SANS}`;
@@ -225,7 +233,7 @@ function drawMiniSparklineOnCanvas(
   if (pivot !== undefined && pivot >= minVal && pivot <= maxVal) {
     const py = y + h - 2 - ((pivot - minVal) / range) * (h - 4);
     ctx.save();
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+    ctx.strokeStyle = 'rgba(255, 59, 0, 0.65)';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
@@ -654,7 +662,7 @@ export async function renderSingleStockJpeg(params: {
     // Pivot dashed line
     const pivotY = plotY + plotH - ((stock.pivotLevel - minVal) / range) * plotH;
     ctx.save();
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+    ctx.strokeStyle = 'rgba(255, 59, 0, 0.8)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([6, 4]);
     ctx.beginPath();

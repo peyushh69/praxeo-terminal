@@ -129,7 +129,7 @@ const MiniSparkline: React.FC<{ values: number[]; positive: boolean; pivot?: num
           y1={pivotY}
           x2={w}
           y2={pivotY}
-          stroke="#f59e0b"
+          stroke="#ff3b00"
           strokeOpacity={0.4}
           strokeDasharray="2 2"
           strokeWidth={1}
@@ -181,7 +181,7 @@ const TearSheetChart: React.FC<{ stock: ScreenerStockItem }> = ({ stock }) => {
           y1={pivotY}
           x2={w}
           y2={pivotY}
-          stroke="#f59e0b"
+          stroke="#ff3b00"
           strokeOpacity={0.55}
           strokeDasharray="4 3"
           strokeWidth={1}
@@ -394,7 +394,7 @@ export const QuantScreenerView: React.FC = () => {
         subtitle: subtitleParts.join('  ·  '),
         strategy: activeStrategy,
         stocks: top5Stocks,
-        filename: `prexios-top5-${strategySlug}-${dateSlug}.jpg`,
+        filename: `atthemoney-top5-${strategySlug}-${dateSlug}.jpg`,
       });
       setShareImage(img);
     } catch {
@@ -413,7 +413,7 @@ export const QuantScreenerView: React.FC = () => {
         stock,
         strategy: activeStrategy,
         strategyLabel: activeStrategyMeta.label,
-        filename: `prexios-${stock.symbol.toLowerCase()}-${dateSlug}.jpg`,
+        filename: `atthemoney-${stock.symbol.toLowerCase()}-${dateSlug}.jpg`,
       });
       setShareImage(img);
     } catch {
@@ -485,7 +485,7 @@ export const QuantScreenerView: React.FC = () => {
           <button
             onClick={handleShareTop5Jpeg}
             disabled={top5Stocks.length === 0 || exportingJpeg}
-            className="px-3 py-1.5 text-xs font-semibold bg-[#f59e0b] hover:bg-[#fbbf24] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+            className="px-3 py-1.5 text-xs font-semibold bg-[#ff3b00] hover:bg-[#ff521a] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{exportingJpeg ? 'Rendering...' : 'Share Top 5 JPEG'}</span>
@@ -502,7 +502,7 @@ export const QuantScreenerView: React.FC = () => {
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="font-mono text-xs text-[#f59e0b] bg-[#09090b] border border-[#1f1f24] px-3 py-2 overflow-x-auto">
+          <div className="font-mono text-xs text-[#ff3b00] bg-[#09090b] border border-[#1f1f24] px-3 py-2 overflow-x-auto">
             {activeStrategyMeta.formula}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#a1a1aa]">
@@ -523,7 +523,7 @@ export const QuantScreenerView: React.FC = () => {
             onClick={() => setSelectedSector('ALL')}
             className={`px-2.5 py-1 text-xs whitespace-nowrap transition-colors cursor-pointer ${
               selectedSector === 'ALL'
-                ? 'text-white font-semibold border-b border-[#f59e0b]'
+                ? 'text-white font-semibold border-b border-[#ff3b00]'
                 : 'text-[#71717a] hover:text-[#e4e4e7]'
             }`}
           >
@@ -541,7 +541,7 @@ export const QuantScreenerView: React.FC = () => {
                   onClick={() => setSelectedSector(isSelected ? 'ALL' : sec.sector)}
                   className={`px-2.5 py-1 text-xs whitespace-nowrap transition-colors cursor-pointer ${
                     isSelected
-                      ? 'text-white font-semibold border-b border-[#f59e0b]'
+                      ? 'text-white font-semibold border-b border-[#ff3b00]'
                       : 'text-[#71717a] hover:text-[#e4e4e7]'
                   }`}
                 >
@@ -578,7 +578,7 @@ export const QuantScreenerView: React.FC = () => {
                 onClick={() => setRecencyFilter('THIS_WEEK')}
                 className={`px-2 py-1 transition-colors cursor-pointer ${
                   recencyFilter === 'THIS_WEEK'
-                    ? 'bg-[#27272a] text-[#f59e0b] font-medium'
+                    ? 'bg-[#27272a] text-[#ff3b00] font-medium'
                     : 'text-[#71717a] hover:text-white'
                 }`}
               >
@@ -605,7 +605,7 @@ export const QuantScreenerView: React.FC = () => {
         <section className="bg-[#111114] border border-[#1f1f24] overflow-hidden">
           <div className="px-4 py-2.5 border-b border-[#1f1f24] flex flex-wrap items-center justify-between gap-2 bg-[#0e0e11]">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-1.5 h-1.5 bg-[#f59e0b] shrink-0" />
+              <span className="w-1.5 h-1.5 bg-[#ff3b00] shrink-0" />
               <h2 className="text-[13px] font-semibold text-white tracking-tight truncate">
                 {activeStrategyMeta.top5Title}
               </h2>
@@ -618,7 +618,7 @@ export const QuantScreenerView: React.FC = () => {
             <button
               onClick={handleShareTop5Jpeg}
               disabled={exportingJpeg}
-              className="px-2.5 py-1 text-xs font-medium border border-[#27272a] bg-[#16161b] hover:border-[#f59e0b] hover:text-[#f59e0b] text-[#e4e4e7] transition-colors cursor-pointer flex items-center gap-1.5"
+              className="px-2.5 py-1 text-xs font-medium border border-[#27272a] bg-[#16161b] hover:border-[#ff3b00] hover:text-[#ff3b00] text-[#e4e4e7] transition-colors cursor-pointer flex items-center gap-1.5"
               title="Export Top 5 box as high-quality JPEG photo"
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -760,7 +760,7 @@ export const QuantScreenerView: React.FC = () => {
                 filteredStocks.map((stock) => {
                   const score = getScoreForStrategy(stock, activeStrategy);
                   const scoreColor =
-                    score >= 78 ? 'text-[#22c55e]' : score >= 62 ? 'text-[#f59e0b]' : 'text-[#d4d4d8]';
+                    score >= 78 ? 'text-[#22c55e]' : score >= 62 ? 'text-[#ff3b00]' : 'text-[#d4d4d8]';
                   const age = formatBreakoutAge(stock, activeStrategy);
 
                   return (
@@ -812,7 +812,7 @@ export const QuantScreenerView: React.FC = () => {
                             <div className="text-[#f4f4f5]">
                               {stock.baseMonths}M · ₹{stock.pivotLevel.toFixed(0)}
                             </div>
-                            <div className={`text-[11px] ${stock.breakoutMarginPercent >= 0 ? 'text-[#22c55e]' : 'text-[#f59e0b]'}`}>
+                            <div className={`text-[11px] ${stock.breakoutMarginPercent >= 0 ? 'text-[#22c55e]' : 'text-[#ff3b00]'}`}>
                               {stock.breakoutMarginPercent >= 0 ? '+' : ''}
                               {stock.breakoutMarginPercent.toFixed(1)}%
                             </div>
@@ -832,7 +832,7 @@ export const QuantScreenerView: React.FC = () => {
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono text-[#a1a1aa]">
                             <div>52W {stock.distFrom52WHigh.toFixed(1)}%</div>
-                            <div className="text-[11px] text-[#f59e0b]">
+                            <div className="text-[11px] text-[#ff3b00]">
                               {stock.distFromATH >= -0.5 ? 'At ATH' : `ATH ${stock.distFromATH.toFixed(1)}%`}
                             </div>
                           </td>
@@ -886,7 +886,7 @@ export const QuantScreenerView: React.FC = () => {
                             e.stopPropagation();
                             handleShareSingleStockJpeg(stock);
                           }}
-                          className="p-1.5 text-[#71717a] hover:text-[#f59e0b] transition-colors cursor-pointer"
+                          className="p-1.5 text-[#71717a] hover:text-[#ff3b00] transition-colors cursor-pointer"
                           title={`Share ${stock.symbol} JPEG photo`}
                         >
                           <Share2 className="w-3.5 h-3.5" />
@@ -1032,7 +1032,7 @@ export const QuantScreenerView: React.FC = () => {
               <button
                 onClick={() => handleShareSingleStockJpeg(shareStock)}
                 disabled={exportingJpeg}
-                className="px-4 py-1.5 bg-[#f59e0b] hover:bg-[#fbbf24] text-black text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                className="px-4 py-1.5 bg-[#ff3b00] hover:bg-[#ff521a] text-black text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
               >
                 <ImageIcon className="w-3.5 h-3.5" />
                 <span>Share JPEG</span>

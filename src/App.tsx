@@ -99,7 +99,7 @@ export default function App() {
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
                 {loadingBreadth ? (
                   <div className="space-y-3">
-                    <Loader2 className="w-6 h-6 text-[#f59e0b] animate-spin mx-auto" />
+                    <Loader2 className="w-6 h-6 text-[#ff3b00] animate-spin mx-auto" />
                     <p className="text-xs text-[#a1a1aa]">
                       Loading {currentIndexDef.name} breadth...
                     </p>
@@ -112,7 +112,7 @@ export default function App() {
                     </p>
                     <button
                       onClick={() => fetchBreadth(selectedIndexId, true)}
-                      className="px-4 py-1.5 bg-[#f59e0b] text-black font-semibold text-xs hover:bg-[#fbbf24] transition-colors cursor-pointer"
+                      className="px-4 py-1.5 bg-[#ff3b00] text-black font-semibold text-xs hover:bg-[#ff521a] transition-colors cursor-pointer"
                     >
                       Retry
                     </button>

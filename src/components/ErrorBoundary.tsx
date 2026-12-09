@@ -28,7 +28,7 @@ export class ErrorBoundary extends (React.Component as unknown as new (props: Pr
   }
 
   public componentDidCatch(error: Error, errorInfo: any) {
-    console.error('Praxeo ErrorBoundary caught an error:', error, errorInfo);
+    console.error('AtTheMoney ErrorBoundary caught an error:', error, errorInfo);
   }
 
   private handleReset = () => {

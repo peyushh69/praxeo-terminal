@@ -88,10 +88,10 @@ const QUADRANT_CONFIG: Record<
   pullbacks: {
     name: 'PULLBACKS / DIPS',
     subtitle: 'Long-Term Leader, Short-Term Dip',
-    color: '#fbbf24',
-    bgBadge: 'bg-amber-950/60',
-    textBadge: 'text-amber-400',
-    border: 'border-amber-700/40',
+    color: '#ff3b00',
+    bgBadge: 'bg-orange-950/60',
+    textBadge: 'text-[#ff3b00]',
+    border: 'border-[#ff3b00]/40',
   },
   laggards: {
     name: 'LAGGARDS',
@@ -629,7 +629,7 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                       }`}
                     >
                       <span>{opt.label}</span>
-                      {yTimeframe === opt.id && <Check className="w-3.5 h-3.5 text-[#f59e0b]" />}
+                      {yTimeframe === opt.id && <Check className="w-3.5 h-3.5 text-[#ff3b00]" />}
                     </button>
                   ))}
                 </div>
@@ -669,7 +669,7 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                       }`}
                     >
                       <span>{opt.label}</span>
-                      {xTimeframe === opt.id && <Check className="w-3.5 h-3.5 text-[#f59e0b]" />}
+                      {xTimeframe === opt.id && <Check className="w-3.5 h-3.5 text-[#ff3b00]" />}
                     </button>
                   ))}
                 </div>
@@ -743,7 +743,7 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
       <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 py-5 flex-1 flex flex-col space-y-4">
         {loading && !data && (
           <div className="flex-1 min-h-[420px] flex flex-col items-center justify-center space-y-2">
-            <RefreshCw className="w-6 h-6 text-[#f59e0b] animate-spin" />
+            <RefreshCw className="w-6 h-6 text-[#ff3b00] animate-spin" />
             <p className="text-xs text-[#a1a1aa]">
               Loading {activeBenchmarkDef.name} return matrix...
             </p>
@@ -807,14 +807,14 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                             ? [
                                 { label: 'Leaders', color: '#bef264' },
                                 { label: 'Reversals', color: '#38bdf8' },
-                                { label: 'Pullbacks', color: '#fbbf24' },
+                                { label: 'Pullbacks', color: '#ff3b00' },
                                 { label: 'Laggards', color: '#f87171' },
                               ]
                             : [
                                 { label: `${bmLabel} Constituents`, color: '#ff8800' },
                                 { label: 'OLS Regression Fit', color: '#cbd5e1' },
                               ],
-                        filename: `prexios-scatter-${selectedIndexId.toLowerCase()}-${currentXOption.shortLabel}-${currentYOption.shortLabel}-${dateSlug}.jpg`,
+                        filename: `atthemoney-scatter-${selectedIndexId.toLowerCase()}-${currentXOption.shortLabel}-${currentYOption.shortLabel}-${dateSlug}.jpg`,
                       });
                       setShareImage(img);
                     } finally {
@@ -822,7 +822,7 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                     }
                   }}
                   disabled={exportingJpeg}
-                  className="px-2.5 py-1 text-xs font-semibold bg-[#f59e0b] hover:bg-[#fbbf24] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+                  className="px-2.5 py-1 text-xs font-semibold bg-[#ff3b00] hover:bg-[#ff521a] text-black transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
                   title="Share Return Scatter Chart as high-quality JPEG photo"
                 >
                   <Share2 className="w-3.5 h-3.5" />
@@ -1248,14 +1248,14 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                   {isMobile ? `TOTAL RETURN % (${currentYOption.shortLabel})` : `TOTAL RETURN % (${currentYOption.label.toUpperCase()})`}
                 </text>
 
-                {/* Subtle Prexios Brand Watermark in bottom right corner */}
+                {/* Subtle AtTheMoney Brand Watermark in bottom right corner */}
                 <text
                   x={padding.left + plotWidth - 10}
                   y={padding.top + plotHeight - (isMobile ? 20 : 32)}
                   textAnchor="end"
-                  className="font-pixel text-[10px] fill-slate-700/60 select-none pointer-events-none"
+                  className="font-mono text-[10px] fill-slate-700/60 select-none pointer-events-none"
                 >
-                  Prexios Terminal
+                  AtTheMoney
                 </text>
               </svg>
 
@@ -1478,7 +1478,7 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                     className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded ${
                       stats.beatingXCount >= 25
                         ? 'bg-neutral-900 text-white border border-emerald-800'
-                        : 'bg-neutral-900 text-neutral-400 border border-amber-800'
+                        : 'bg-neutral-900 text-neutral-400 border border-[#ff3b00]/60'
                     }`}
                   >
                     {((stats.beatingXCount / stats.total) * 100).toFixed(1)}% BEATING
@@ -1506,7 +1506,7 @@ print(f"Regression: y = {slope:.4f}x + {intercept:.4f} | R² = {r_sq:.4f}")
                   <div className="text-neutral-300 font-bold">{stats.reversalsCount}</div>
                   <div className="text-[8px] text-slate-500 font-pixel">REVERSAL</div>
                 </div>
-                <div className="bg-[#0a0a0a] border border-amber-900/40 rounded p-1">
+                <div className="bg-[#0a0a0a] border border-[#ff3b00]/35 rounded p-1">
                   <div className="text-neutral-400 font-bold">{stats.pullbacksCount}</div>
                   <div className="text-[8px] text-slate-500 font-pixel">PULLBACK</div>
                 </div>
